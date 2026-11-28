@@ -28,7 +28,8 @@ struct TileMap
 	bool rowSorted = false;
 
 	// Built lazily on first render (see SpriteRenderSystem) from gridTiles/tileSize - cached static meshes,
-	// not rebuilt every frame. Left as-is if a tile changes at runtime; nothing currently invalidates them.
+	// not rebuilt every frame. Whatever changes a tile sets chunksBuilt to false (the editor's inspector does) and
+	// the next render rebuilds them. Their GPU buffers are freed then, and when the component is removed.
 	std::vector<Renderer::TileChunk> chunks;
 	bool chunksBuilt = false;
 };

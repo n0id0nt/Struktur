@@ -18,8 +18,8 @@ std::vector<TileChunk> BuildTileChunks(const std::vector<World::TileMap::GridTil
                                        const glm::vec2& worldOffset, int textureWidth, int textureHeight,
                                        bool rowSorted = false);
 
-// Destroys every chunk's GPU buffers. Not currently called on TileMap component destruction (see the plan's
-// known-limitations note) - chunks are effectively leaked if a level is unloaded, only freed at process exit.
+// Destroys every chunk's GPU buffers and empties the list. SpriteRenderSystem calls it before a rebuild and when a
+// TileMap component is removed. Only while bgfx is running.
 void DestroyTileChunks(std::vector<TileChunk>& chunks);
 }  // namespace Renderer
 }  // namespace Struktur

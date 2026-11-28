@@ -285,8 +285,6 @@ its checks.
     less the shader sources (now the engine's), plus the `UI` folder case fix and `Settings/DialogueEditor.json`.
 - **Seven Gods work** resumes in `games/SevenGods`, not on the old layout.
 - **Known, and older than the split:**
-  - A tile map's vertex and index buffers are never freed (`Renderer::DestroyTileChunks` has no caller), so every
-    room that loads uses up more of bgfx's fixed number of buffers.
   - The inspector's "Matrix Uniforms" tree of a shader component is never closed (`ImGui::TreePop`).
 - **GitHub:** the forks `n0id0nt/wren` and `n0id0nt/bgfx.cmake` hold the two library fixes on a `struktur` branch. The
   game repositories are created in 6.4. Nothing is pushed to the engine repository without your go-ahead.

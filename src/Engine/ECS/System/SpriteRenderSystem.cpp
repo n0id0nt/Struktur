@@ -26,6 +26,13 @@
 // enough never to pass a character standing a pixel away, big enough to survive float precision at large y.
 static constexpr float kSortedLayerNudge = 0.01f;
 
+// Frees a tile map's chunk buffers as the component is removed (its entity destroyed, or the registry cleared). A
+// registry's destructor raises no signals, so this can't run late, after bgfx has shut down.
+static void DestroyTileMapChunks(entt::registry& registry, entt::entity entity)
+{
+	Struktur::Renderer::DestroyTileChunks(registry.get<Struktur::Component::TileMap>(entity).chunks);
+}
+
 // The atlas cell `particle` draws this frame: its emitter's sprite animation, played per its animation mode on the
 // particle's own age (frame math matches AnimationSystem's - endFrame exclusive, clamped to the last frame).
 static int ParticleFrame(const Struktur::Component::ParticleEmitter& emitter,
@@ -167,6 +174,10 @@ void Struktur::System::SpriteRenderSystem::Update(GameContext& context)
 				// walked and resubmitted every frame - see the chunking design discussion for why.
 				if (!tileMap.chunksBuilt)
 				{
+					// Connected where the buffers are made; connecting again only replaces the same connection.
+					registry.on_destroy<Component::TileMap>().connect<&DestroyTileMapChunks>();
+					// A rebuild (chunksBuilt set back to false) frees the old buffers first.
+					Renderer::DestroyTileChunks(tileMap.chunks);
 					tileMap.chunks      = Renderer::BuildTileChunks(tileMap.gridTiles, tileMap.tileSize,
 					                                                glm::vec2(worldPosition.x, worldPosition.y),
 					                                                texture->GetWidth(), texture->GetHeight(),
