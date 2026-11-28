@@ -25,6 +25,7 @@ struct GpuPart
 	uint32_t firstIndex         = 0;
 	uint32_t indexCount         = 0;
 	bgfx::TextureHandle texture = BGFX_INVALID_HANDLE;
+	int node                    = -1;  // see ModelPart::node
 	// Keeps the texture loaded in the resource manager (empty for untextured parts).
 	Resource::ResourcePtr<Resource::TextureResource> resource;
 };
@@ -36,6 +37,8 @@ struct GpuModel
 	bgfx::VertexBufferHandle vertices = BGFX_INVALID_HANDLE;
 	bgfx::IndexBufferHandle indices   = BGFX_INVALID_HANDLE;
 	std::vector<GpuPart> parts;
+	std::vector<ModelNode> nodes;    // empty unless loaded with ModelStructure::NODES
+	std::vector<ModelJoint> joints;  // ModelStructure::SKINNED: vertices are then SkinnedLayout()
 	float boundsMin[3]     = {0.0f, 0.0f, 0.0f};
 	float boundsMax[3]     = {0.0f, 0.0f, 0.0f};
 	uint32_t vertexCount   = 0;
@@ -68,10 +71,13 @@ public:
 	void Shutdown();
 
 	// The model at `path`, loading it the first time; null (logged once) if it's missing or unusable. The pointer stays
-	// valid until Shutdown.
-	const GpuModel* Load(GameContext& context, const std::string& path);
+	// valid until Shutdown. The same file can be loaded both flattened and with its nodes.
+	const GpuModel* Load(GameContext& context, const std::string& path,
+	                     ModelStructure structure = ModelStructure::FLAT);
 
 	static const bgfx::VertexLayout& Layout();
+	// ModelVertex followed by ModelVertexSkin (a_indices, a_weight).
+	static const bgfx::VertexLayout& SkinnedLayout();
 
 private:
 	bool Upload(GameContext& context, const ModelData& data, GpuModel& model);

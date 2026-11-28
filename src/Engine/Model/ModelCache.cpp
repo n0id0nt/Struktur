@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 #include "Debug/Assertions.h"
 #include "Engine/Core/FileSystem.h"
@@ -21,6 +22,28 @@ static bgfx::VertexLayout BuildModelLayout()
 	    .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
 	    .end();
 	ASSERT_MSG(layout.getStride() == sizeof(ModelVertex), "ModelVertex layout mismatch");
+	return layout;
+}
+
+static bgfx::VertexLayout BuildSkinnedLayout()
+{
+	bgfx::VertexLayout layout;
+	layout.begin()
+	    .add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float)
+	    .add(bgfx::Attrib::Normal, 3, bgfx::AttribType::Float)
+	    .add(bgfx::Attrib::TexCoord0, 2, bgfx::AttribType::Float)
+	    .add(bgfx::Attrib::Color0, 4, bgfx::AttribType::Uint8, true)
+	    // Normalised, so every backend feeds the shader floats (it scales them back to joint numbers).
+	    .add(bgfx::Attrib::Indices, 4, bgfx::AttribType::Uint8, true)
+	    .add(bgfx::Attrib::Weight, 4, bgfx::AttribType::Uint8, true)
+	    .end();
+	ASSERT_MSG(layout.getStride() == sizeof(ModelVertex) + sizeof(ModelVertexSkin), "skinned vertex layout mismatch");
+	return layout;
+}
+
+const bgfx::VertexLayout& ModelCache::SkinnedLayout()
+{
+	static const bgfx::VertexLayout layout = BuildSkinnedLayout();
 	return layout;
 }
 
@@ -92,6 +115,7 @@ bool ModelCache::Upload(GameContext& context, const ModelData& data, GpuModel& m
 		gpu.firstIndex = part.firstIndex;
 		gpu.indexCount = part.indexCount;
 		gpu.texture    = m_white;
+		gpu.node       = part.node;
 		if (!part.texture.empty())
 		{
 			if (!FileSystem::Exists(part.texture))
@@ -111,8 +135,25 @@ bool ModelCache::Upload(GameContext& context, const ModelData& data, GpuModel& m
 
 	model.vertexCount   = static_cast<uint32_t>(data.vertices.size());
 	model.triangleCount = data.TriangleCount();
-	model.vertices      = bgfx::createVertexBuffer(
-        bgfx::copy(data.vertices.data(), static_cast<uint32_t>(data.vertices.size() * sizeof(ModelVertex))), Layout());
+	if (data.skin.empty())
+	{
+		model.vertices =
+		    bgfx::createVertexBuffer(bgfx::copy(data.vertices.data(),
+		                                        static_cast<uint32_t>(data.vertices.size() * sizeof(ModelVertex))),
+		                             Layout());
+	}
+	else
+	{
+		const uint32_t stride      = sizeof(ModelVertex) + sizeof(ModelVertexSkin);
+		const bgfx::Memory* memory = bgfx::alloc(static_cast<uint32_t>(data.vertices.size()) * stride);
+		for (size_t index = 0; index < data.vertices.size(); ++index)
+		{
+			std::memcpy(memory->data + index * stride, &data.vertices[index], sizeof(ModelVertex));
+			std::memcpy(memory->data + index * stride + sizeof(ModelVertex), &data.skin[index],
+			            sizeof(ModelVertexSkin));
+		}
+		model.vertices = bgfx::createVertexBuffer(memory, SkinnedLayout());
+	}
 	if (data.vertices.size() <= 0xFFFFu)
 	{
 		const bgfx::Memory* memory = bgfx::alloc(static_cast<uint32_t>(data.indices.size() * sizeof(uint16_t)));
@@ -133,14 +174,18 @@ bool ModelCache::Upload(GameContext& context, const ModelData& data, GpuModel& m
 	return bgfx::isValid(model.vertices) && bgfx::isValid(model.indices);
 }
 
-const GpuModel* ModelCache::Load(GameContext& context, const std::string& path)
+const GpuModel* ModelCache::Load(GameContext& context, const std::string& path, ModelStructure structure)
 {
-	const auto found = m_models.find(path);
+	// A file path can't hold a '|', so it can mark the version that keeps its nodes.
+	const std::string key = structure == ModelStructure::NODES     ? path + "|nodes"
+	                        : structure == ModelStructure::SKINNED ? path + "|skinned"
+	                                                               : path;
+	const auto found      = m_models.find(key);
 	if (found != m_models.end())
 	{
 		return found->second.get();
 	}
-	std::unique_ptr<GpuModel>& slot = m_models[path];  // stays null if anything below fails
+	std::unique_ptr<GpuModel>& slot = m_models[key];  // stays null if anything below fails
 	const auto bytes                = FileSystem::ReadBytes(path);
 	if (!bytes)
 	{
@@ -149,7 +194,7 @@ const GpuModel* ModelCache::Load(GameContext& context, const std::string& path)
 	}
 	ModelData data;
 	std::string error;
-	if (!ParseModel(bytes.value.data(), bytes.value.size(), path, data, error))
+	if (!ParseModel(bytes.value.data(), bytes.value.size(), path, data, error, structure))
 	{
 		DEBUG_WARNING("Model %s: %s", path.c_str(), error.c_str());
 		return nullptr;
@@ -157,6 +202,8 @@ const GpuModel* ModelCache::Load(GameContext& context, const std::string& path)
 	auto model    = std::make_unique<GpuModel>();
 	model->path   = path;
 	model->extras = data.extras;
+	model->nodes  = data.nodes;
+	model->joints = data.joints;
 	std::copy(data.boundsMin, data.boundsMin + 3, model->boundsMin);
 	std::copy(data.boundsMax, data.boundsMax + 3, model->boundsMax);
 	if (!Upload(context, data, *model))
