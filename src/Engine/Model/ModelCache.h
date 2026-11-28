@@ -28,6 +28,9 @@ struct GpuPart
 	int node                    = -1;  // see ModelPart::node
 	// Keeps the texture loaded in the resource manager (empty for untextured parts).
 	Resource::ResourcePtr<Resource::TextureResource> resource;
+	// What glows, black where nothing does; a game's shader adds as much of it as it likes.
+	bgfx::TextureHandle emissive = BGFX_INVALID_HANDLE;
+	Resource::ResourcePtr<Resource::TextureResource> emissiveResource;
 };
 
 // A model on the GPU. Vertices are ModelVertex (see Layout()).
@@ -84,5 +87,6 @@ private:
 
 	std::unordered_map<std::string, std::unique_ptr<GpuModel>> m_models;  // null = failed to load
 	bgfx::TextureHandle m_white = BGFX_INVALID_HANDLE;
+	bgfx::TextureHandle m_black = BGFX_INVALID_HANDLE;
 };
 }  // namespace Struktur::Model

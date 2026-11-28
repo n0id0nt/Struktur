@@ -26,10 +26,11 @@ struct GltfData
 	}
 };
 
-// The triangles collected for one texture, before they're joined into the model's index buffer.
+// The triangles collected for one material's textures, before they're joined into the model's index buffer.
 struct PartBuilder
 {
 	std::string texture;
+	std::string emissive;
 	int node = -1;
 	std::vector<uint32_t> indices;
 };
@@ -92,17 +93,18 @@ static uint32_t PackColor(const float color[4])
 	       (ToByte(LinearToDisplay(color[2])) << 16) | (ToByte(color[3]) << 24);
 }
 
-// The builder for a texture of a node, added if this is its first primitive.
-static PartBuilder& PartFor(std::vector<PartBuilder>& parts, const std::string& texture, int node)
+// The builder for the textures of a node, added if this is its first primitive.
+static PartBuilder& PartFor(std::vector<PartBuilder>& parts, const std::string& texture, const std::string& emissive,
+                            int node)
 {
 	for (PartBuilder& part : parts)
 	{
-		if (part.texture == texture && part.node == node)
+		if (part.texture == texture && part.emissive == emissive && part.node == node)
 		{
 			return part;
 		}
 	}
-	parts.push_back(PartBuilder{texture, node, {}});
+	parts.push_back(PartBuilder{texture, emissive, node, {}});
 	return parts.back();
 }
 
@@ -163,15 +165,10 @@ static const cgltf_accessor* FindAttribute(const cgltf_primitive& primitive, cgl
 	return nullptr;
 }
 
-// The texture path of a material ("" when it has none). False for a texture the engine can't load.
-static bool TexturePath(const cgltf_material* material, const std::string& path, std::string& out, std::string& error)
+// The path of a material's texture ("" when it has none). False for a texture the engine can't load.
+static bool TexturePath(const cgltf_texture* texture, const std::string& path, std::string& out, std::string& error)
 {
 	out.clear();
-	if (!material || !material->has_pbr_metallic_roughness)
-	{
-		return true;
-	}
-	const cgltf_texture* texture = material->pbr_metallic_roughness.base_color_texture.texture;
 	if (!texture || !texture->image)
 	{
 		return true;
@@ -224,8 +221,13 @@ static bool AddPrimitive(const cgltf_primitive& primitive, const glm::mat4& worl
 		return false;
 	}
 
+	const cgltf_material* material = primitive.material;
 	std::string texture;
-	if (!TexturePath(primitive.material, path, texture, error))
+	std::string emissive;
+	if (material &&
+	    ((material->has_pbr_metallic_roughness &&
+	      !TexturePath(material->pbr_metallic_roughness.base_color_texture.texture, path, texture, error)) ||
+	     !TexturePath(material->emissive_texture.texture, path, emissive, error)))
 	{
 		return false;
 	}
@@ -276,7 +278,7 @@ static bool AddPrimitive(const cgltf_primitive& primitive, const glm::mat4& worl
 		    {placed.x, placed.y, placed.z}, {turned.x, turned.y, turned.z}, {uv[0], uv[1]}, PackColor(color)});
 	}
 
-	PartBuilder& part      = PartFor(parts, texture, node);
+	PartBuilder& part      = PartFor(parts, texture, emissive, node);
 	const cgltf_size count = primitive.indices ? primitive.indices->count : positions->count;
 	const bool mirrored    = glm::determinant(glm::mat3(world)) < 0.0f;
 	for (cgltf_size corner = 0; corner + 2 < count; corner += 3)
@@ -477,7 +479,8 @@ bool ParseModel(const uint8_t* data, size_t size, const std::string& path, Model
 			continue;
 		}
 		out.parts.push_back(ModelPart{static_cast<uint32_t>(out.indices.size()),
-		                              static_cast<uint32_t>(builder.indices.size()), builder.texture, builder.node});
+		                              static_cast<uint32_t>(builder.indices.size()), builder.texture, builder.node,
+		                              builder.emissive});
 		out.indices.insert(out.indices.end(), builder.indices.begin(), builder.indices.end());
 	}
 	if (out.parts.empty())

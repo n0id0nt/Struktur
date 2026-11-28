@@ -15,13 +15,14 @@ struct ModelVertex
 	uint32_t abgr;  // vertex colour times the material's colour, as drawn (sRGB), red in the low byte
 };
 
-// A run of indices drawn with one texture.
+// A run of indices drawn with one material's textures.
 struct ModelPart
 {
 	uint32_t firstIndex = 0;
 	uint32_t indexCount = 0;
 	std::string texture;  // path in the engine file system; empty = untextured (draw with white)
 	int node = -1;        // the node whose space the vertices are in; -1 = the model's (flattened)
+	std::string emissive;  // the material's emissive texture (what glows); empty = nothing does
 };
 
 // One node of a model loaded with its hierarchy.

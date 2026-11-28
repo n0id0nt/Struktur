@@ -74,6 +74,9 @@ void ModelCache::Initialise()
 	static const uint32_t white = 0xFFFFFFFFu;
 	m_white =
 	    bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA8, BGFX_SAMPLER_POINT, bgfx::copy(&white, 4));
+	static const uint32_t black = 0xFF000000u;
+	m_black =
+	    bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA8, BGFX_SAMPLER_POINT, bgfx::copy(&black, 4));
 }
 
 static void DestroyModel(GpuModel& model)
@@ -105,6 +108,11 @@ void ModelCache::Shutdown()
 		bgfx::destroy(m_white);
 	}
 	m_white = BGFX_INVALID_HANDLE;
+	if (bgfx::isValid(m_black))
+	{
+		bgfx::destroy(m_black);
+	}
+	m_black = BGFX_INVALID_HANDLE;
 }
 
 bool ModelCache::Upload(GameContext& context, const ModelData& data, GpuModel& model)
@@ -129,6 +137,19 @@ bool ModelCache::Upload(GameContext& context, const ModelData& data, GpuModel& m
 				return false;
 			}
 			gpu.texture = gpu.resource->texture;
+		}
+		gpu.emissive = m_black;
+		if (!part.emissive.empty() && FileSystem::Exists(part.emissive))
+		{
+			gpu.emissiveResource = context.GetResourceManager().GetTexture(context, part.emissive);
+			if (gpu.emissiveResource && gpu.emissiveResource.EnsureReady(context))
+			{
+				gpu.emissive = gpu.emissiveResource->texture;
+			}
+		}
+		else if (!part.emissive.empty())
+		{
+			DEBUG_WARNING("Model %s: texture %s is missing", model.path.c_str(), part.emissive.c_str());
 		}
 		model.parts.push_back(std::move(gpu));
 	}
