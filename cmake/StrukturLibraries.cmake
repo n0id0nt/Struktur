@@ -4,7 +4,7 @@
 # defines STRUKTUR_<NAME> for every file of that game, so a class has the same layout everywhere, and a library's use of
 # an optional one sits inside that define - see docs/ModuleSplitPlan.md.
 
-set(STRUKTUR_ALL_LIBRARIES ecs wren ui physics world2d dialogue flag fitness)
+set(STRUKTUR_ALL_LIBRARIES ecs wren ui physics world2d dialogue flag fitness model3d)
 # Libraries one of these can't build without (besides core).
 set(STRUKTUR_REQUIRES_ui ecs)
 set(STRUKTUR_REQUIRES_physics ecs)
@@ -329,6 +329,13 @@ function(struktur_add_libraries prefix)
         endif()
         struktur_optional(optional ecs wren)
         struktur_library(fitness SOURCES ${sources} LINK ${prefix}_core StrukturFitness ${optional})
+    endif()
+
+    # --- model3d: 3D models (.glb) ------------------------------------------------------------------------------------
+    if("model3d" IN_LIST libraries)
+        set(sources
+            Engine/Model/ModelCache.h Engine/Model/ModelCache.cpp)
+        struktur_library(model3d SOURCES ${sources} LINK ${prefix}_core StrukturModelData)
     endif()
 
     # --- editor -----------------------------------------------------------------------------------------------------

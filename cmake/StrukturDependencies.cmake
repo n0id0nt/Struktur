@@ -153,6 +153,9 @@ set(STRUKTUR_JOBS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(STRUKTUR_JOBS_BUILD_BENCH OFF CACHE BOOL "" FORCE)
 add_subdirectory(${STRUKTUR_ENGINE_DIR}/src/Engine/Jobs ${STRUKTUR_BINARY_DIR}/Jobs)
 
+# StrukturModelData - the .glb reader (cgltf), the CPU half of the model3d library. Only built into games that link it.
+add_subdirectory(${STRUKTUR_ENGINE_DIR}/src/Engine/Model ${STRUKTUR_BINARY_DIR}/Model EXCLUDE_FROM_ALL)
+
 # StrukturFitness - BLE smart trainer / heart rate / power meter support (docs/SmartTrainer.md), the heart of the
 # fitness library. Its unit tests and the trainer_probe tool are off here; configure src/Engine/Fitness on its own to
 # build them.

@@ -21,6 +21,7 @@ struktur_add_check(world2d LIBRARIES world2d)
 struktur_add_check(dialogue LIBRARIES dialogue)
 struktur_add_check(flag LIBRARIES flag)
 struktur_add_check(fitness LIBRARIES fitness)
+struktur_add_check(model3d LIBRARIES model3d)
 
 # Libraries that use each other, in the combinations games choose.
 struktur_add_check(wren_ui_fitness LIBRARIES ecs wren ui fitness)
