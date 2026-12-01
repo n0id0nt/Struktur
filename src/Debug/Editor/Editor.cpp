@@ -33,6 +33,9 @@
 #if defined(STRUKTUR_DIALOGUE) && defined(STRUKTUR_WREN)
 	#include "Debug/Editor/Windows/DialogueEditorWindow.h"
 #endif
+#ifdef STRUKTUR_FITNESS
+	#include "Debug/Editor/Windows/DeviceSimulatorWindow.h"
+#endif
 
 namespace Struktur::Debug
 {
@@ -106,6 +109,11 @@ void Editor::Initialise(GameContext& context)
 
 	// Saves folder picker and save versions (see SaveFolders)
 	CreateWindow<SavesWindow>();
+
+#ifdef STRUKTUR_FITNESS
+	// Values the simulated trainer, heart rate monitor and power meter send
+	CreateWindow<DeviceSimulatorWindow>();
+#endif
 
 	// Route ImGui's own ini autosave/autoload through a single canonical file (also used by the explicit
 	// Save/Load Layout menu actions), so docking state persists automatically across launches.

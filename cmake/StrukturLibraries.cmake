@@ -84,6 +84,7 @@ function(struktur_add_libraries prefix)
     set(has_physics OFF)
     set(has_world2d OFF)
     set(has_dialogue OFF)
+    set(has_fitness OFF)
     foreach(library IN LISTS libraries)
         set(has_${library} ON)
     endforeach()
@@ -398,13 +399,17 @@ function(struktur_add_libraries prefix)
                 Debug/Editor/Windows/Inspector2DComponents.cpp
                 Debug/Editor/Windows/LevelViewerWindow.h Debug/Editor/Windows/LevelViewerWindow.cpp)
         endif()
+        if(has_fitness)
+            list(APPEND sources
+                Debug/Editor/Windows/DeviceSimulatorWindow.h Debug/Editor/Windows/DeviceSimulatorWindow.cpp)
+        endif()
         # The dialogue editor loads and previews dialogue through the scripts.
         if(has_dialogue AND has_wren)
             list(APPEND sources
                 Debug/Editor/Windows/DialogueEditorWindow.h Debug/Editor/Windows/DialogueEditorWindow.cpp
                 Debug/Editor/Exporters/DialogueExporter.h Debug/Editor/Exporters/DialogueExporter.cpp)
         endif()
-        struktur_optional(optional ui physics world2d dialogue wren)
+        struktur_optional(optional ui physics world2d dialogue wren fitness)
         struktur_library(editor SOURCES ${sources} LINK ${prefix}_core ${prefix}_ecs imgui tinyfiledialogs ${optional})
     endif()
 
