@@ -5,7 +5,7 @@
 #   cmake -S . -B build-checks -G "Visual Studio 17 2022" -DCMAKE_BUILD_TYPE=Debug
 #   cmake --build build-checks --config Debug --parallel
 #
-# The standalone test projects are separate: src/Engine/Jobs and src/Engine/Fitness.
+# The standalone test projects are separate: src/Engine/Jobs, src/Engine/Fitness and src/Engine/Net.
 cmake_minimum_required(VERSION 3.24)
 project(Struktur C CXX)
 
@@ -22,6 +22,9 @@ struktur_add_check(dialogue LIBRARIES dialogue)
 struktur_add_check(flag LIBRARIES flag)
 struktur_add_check(fitness LIBRARIES fitness)
 struktur_add_check(model3d LIBRARIES model3d)
+# gameplay without net: single player runs the gameplay framework with no networking in the build.
+struktur_add_check(gameplay LIBRARIES gameplay)
+struktur_add_check(net LIBRARIES net)
 
 # Libraries that use each other, in the combinations games choose.
 struktur_add_check(wren_ui_fitness LIBRARIES ecs wren ui fitness)

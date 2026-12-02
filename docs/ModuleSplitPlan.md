@@ -84,6 +84,8 @@ Each game records the engine commit it uses. There will be three copies of the e
 | `dialogue` | dialogue manager, registry, substitution | core | wren |
 | `flag` | flags and their saving | core | wren |
 | `fitness` | Bluetooth, trainer and sensors, `TrainerInput` | core | ecs, wren |
+| `gameplay` | controllers and behaviours (game modes, abilities and blackboards to come); runs in every net mode, single player included | core, ecs | – |
+| `net` | net roles and identities (the transport, replication and lobby client to come) | core, ecs, gameplay | – |
 | `editor` | ImGui editor, debug drawing, level viewer | core, ecs | ui, physics, dialogue, wren, world2d |
 
 | Game | Libraries |
@@ -94,6 +96,8 @@ Each game records the engine commit it uses. There will be three copies of the e
 - `world2d` needs `wren` because a level keeps its entities' fields as script values and builds the entities from
   scripts.
 - Jobs was already a separate library; core links it, and its standalone tests and benchmark keep working.
+- `gameplay` and `net` sit on `StrukturNet` (`src/Engine/Net`), an engine-free library with its own standalone build and
+  tests, like `StrukturFitness`. `gameplay` never links a transport, so a game can run single player without `net`.
 - The startup, frame and shutdown that games share (`Engine/App`) build as one more target, whenever `ecs`, `wren`
   and `ui` are all in.
 

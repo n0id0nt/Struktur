@@ -86,6 +86,7 @@ Pop-Location
 Test-Build 'jobs tests' 'src\Engine\Jobs' 'build-jobs' 'Debug' @('-DSTRUKTUR_THREADS=ON') @('Debug\StrukturJobsTests.exe')
 Test-Build 'jobs tests, no threads' 'src\Engine\Jobs' 'build-jobs-nothreads' 'Debug' @('-DSTRUKTUR_THREADS=OFF') @('Debug\StrukturJobsTests.exe')
 Test-Build 'fitness tests' 'src\Engine\Fitness' 'build-fitness' 'Debug' @() @('Debug\StrukturFitnessTests.exe')
+Test-Build 'net tests' 'src\Engine\Net' 'build-net' 'Debug' @() @('Debug\StrukturNetTests.exe')
 # The engine compiled for each library and the combinations games use, so nothing depends on a library left out.
 Test-Build 'engine libraries' '.' 'build-checks' 'Debug' @('-DCMAKE_BUILD_TYPE=Debug') $null
 

@@ -4,11 +4,14 @@
 # defines STRUKTUR_<NAME> for every file of that game, so a class has the same layout everywhere, and a library's use of
 # an optional one sits inside that define - see docs/ModuleSplitPlan.md.
 
-set(STRUKTUR_ALL_LIBRARIES ecs wren ui physics world2d dialogue flag fitness model3d)
+set(STRUKTUR_ALL_LIBRARIES ecs wren ui physics world2d dialogue flag fitness model3d gameplay net)
 # Libraries one of these can't build without (besides core).
 set(STRUKTUR_REQUIRES_ui ecs)
 set(STRUKTUR_REQUIRES_physics ecs)
 set(STRUKTUR_REQUIRES_world2d ecs wren)
+set(STRUKTUR_REQUIRES_gameplay ecs)
+# Requirements are not followed further than one step, so net lists what gameplay needs too.
+set(STRUKTUR_REQUIRES_net ecs gameplay)
 
 # struktur_add_libraries(<prefix> [LIBRARIES <name>...] [EDITOR] [ASSETS <folder>] [COMPONENTS <header>])
 #
@@ -337,6 +340,22 @@ function(struktur_add_libraries prefix)
         set(sources
             Engine/Model/ModelCache.h Engine/Model/ModelCache.cpp)
         struktur_library(model3d SOURCES ${sources} LINK ${prefix}_core StrukturModelData)
+    endif()
+
+    # --- gameplay: game modes, controllers, behaviours, abilities and blackboards -------------------------------------
+    # Runs in every net mode, single player included, so it links StrukturNet's types but never a transport.
+    if("gameplay" IN_LIST libraries)
+        set(sources
+            Engine/Gameplay/GameplayTypes.h
+            Engine/Gameplay/Controller.h Engine/Gameplay/Controller.cpp)
+        struktur_library(gameplay SOURCES ${sources} LINK ${prefix}_core ${prefix}_ecs StrukturNet)
+    endif()
+
+    # --- net: roles, identities and (to come) the transport, replication and the lobby client -------------------------
+    if("net" IN_LIST libraries)
+        set(sources
+            Engine/Net/Ecs/NetRoles.h Engine/Net/Ecs/NetRoles.cpp)
+        struktur_library(net SOURCES ${sources} LINK ${prefix}_core ${prefix}_ecs ${prefix}_gameplay StrukturNet)
     endif()
 
     # --- editor -----------------------------------------------------------------------------------------------------
