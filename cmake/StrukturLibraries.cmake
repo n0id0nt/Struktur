@@ -345,16 +345,24 @@ function(struktur_add_libraries prefix)
     # --- gameplay: game modes, controllers, behaviours, abilities and blackboards -------------------------------------
     # Runs in every net mode, single player included, so it links StrukturNet's types but never a transport.
     if("gameplay" IN_LIST libraries)
+        # Net identities and roles are here, not in net: single player has actors with identities too.
         set(sources
             Engine/Gameplay/GameplayTypes.h
-            Engine/Gameplay/Controller.h Engine/Gameplay/Controller.cpp)
+            Engine/Gameplay/Controller.h Engine/Gameplay/Controller.cpp
+            Engine/Gameplay/GameplayComponents.h
+            Engine/Gameplay/Ability.h Engine/Gameplay/Ability.cpp
+            Engine/Gameplay/Behaviour.h Engine/Gameplay/Behaviour.cpp
+            Engine/Gameplay/GameplayRequests.h
+            Engine/Gameplay/RequestRouter.h Engine/Gameplay/RequestRouter.cpp
+            Engine/Gameplay/GameplayHandlers.cpp
+            Engine/Gameplay/GameplayKnowledge.h
+            Engine/Net/Ecs/NetRoles.h Engine/Net/Ecs/NetRoles.cpp)
         struktur_library(gameplay SOURCES ${sources} LINK ${prefix}_core ${prefix}_ecs StrukturNet)
     endif()
 
     # --- net: roles, identities and (to come) the transport, replication and the lobby client -------------------------
     if("net" IN_LIST libraries)
         set(sources
-            Engine/Net/Ecs/NetRoles.h Engine/Net/Ecs/NetRoles.cpp
             Engine/Net/Ecs/KnowledgeTable.h Engine/Net/Ecs/KnowledgeTable.cpp
             Engine/Net/Ecs/EngineKnowledge.cpp
             Engine/Core/CoreKnowledge.h Engine/ECS/EcsKnowledge.h)

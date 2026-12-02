@@ -7,6 +7,9 @@
 #ifdef STRUKTUR_PHYSICS
 	#include "Engine/Physics/PhysicsKnowledge.h"
 #endif
+#ifdef STRUKTUR_GAMEPLAY
+	#include "Engine/Gameplay/GameplayKnowledge.h"
+#endif
 
 namespace Struktur::Net
 {
@@ -24,6 +27,11 @@ void RegisterEngineKnowledge(KnowledgeTable& table)
 #endif
 #ifdef STRUKTUR_PHYSICS
 	PHYSICS_KNOWLEDGE_LIST(STRUKTUR_REGISTER_ENTRY)
+#endif
+#ifdef STRUKTUR_GAMEPLAY
+	GAMEPLAY_KNOWLEDGE_LIST(STRUKTUR_REGISTER_ENTRY)
+	// What an actor holds besides the listed state: the ability and its identity and role tags.
+	table.RegisterAll<Gameplay::AbilityState, NetIdentity, ServerAuthority, OwnerPredicted, Replica, PresentationOf>();
 #endif
 }
 }  // namespace Struktur::Net
