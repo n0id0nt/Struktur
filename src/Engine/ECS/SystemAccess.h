@@ -38,7 +38,8 @@ public:
 	SystemAccess& Read()
 	{
 #ifdef STRUKTUR_NET
-		static_assert((Net::Tagged<Types> && ...), "Every type a system reads needs a knowledge class (see SystemAccess.h)");
+		static_assert((Net::Tagged<Types> && ...),
+		              "Every type a system reads needs a knowledge class (see SystemAccess.h)");
 #endif
 		(Add<Types>(m_reads), ...);
 		return *this;
@@ -47,7 +48,8 @@ public:
 	SystemAccess& Write()
 	{
 #ifdef STRUKTUR_NET
-		static_assert((Net::Tagged<Types> && ...), "Every type a system writes needs a knowledge class (see SystemAccess.h)");
+		static_assert((Net::Tagged<Types> && ...),
+		              "Every type a system writes needs a knowledge class (see SystemAccess.h)");
 #endif
 		(Add<Types>(m_writes), ...);
 		return *this;

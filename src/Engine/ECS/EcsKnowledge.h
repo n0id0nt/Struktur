@@ -1,7 +1,7 @@
 #pragma once
 
-// Knowledge classes of the ECS library's components. The engine shares no state by itself, so they are all local; a game
-// that shares something tags its own types (see docs/networking/adr/0002).
+// Knowledge classes of the ECS library's components. The engine shares no state by itself, so they are all local; a
+// game that shares something tags its own types (see docs/networking/adr/0002).
 #include "Engine/ECS/Component/Active.h"
 #include "Engine/ECS/Component/Identifier.h"
 #include "Engine/ECS/Component/Transform.h"
