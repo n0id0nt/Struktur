@@ -59,6 +59,8 @@ class NetEntityMap
 public:
 	void Bind(NetId id, entt::entity entity);
 	void Unbind(NetId id);
+	// Forgets every binding (the world unloaded and its actors with it).
+	void Clear();
 	// entt::null when the id is not bound.
 	entt::entity Find(NetId id) const;
 	size_t GetCount() const;

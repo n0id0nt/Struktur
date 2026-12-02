@@ -12,6 +12,11 @@ void NetEntityMap::Unbind(NetId id)
 	m_entities.erase(id);
 }
 
+void NetEntityMap::Clear()
+{
+	m_entities.clear();
+}
+
 entt::entity NetEntityMap::Find(NetId id) const
 {
 	const auto found = m_entities.find(id);

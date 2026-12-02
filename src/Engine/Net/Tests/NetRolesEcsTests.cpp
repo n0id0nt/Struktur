@@ -76,4 +76,10 @@ TEST_CASE("The entity map is the way from a net id to an entity")
 	CHECK(map.Find(id) == entt::entity{entt::null});
 	CHECK(map.GetCount() == 0);
 	map.Unbind(id);  // harmless
+
+	map.Bind(id, entity);
+	map.Bind(static_cast<NetId>(18), other);
+	map.Clear();
+	CHECK(map.GetCount() == 0);
+	CHECK(map.Find(id) == entt::entity{entt::null});
 }
