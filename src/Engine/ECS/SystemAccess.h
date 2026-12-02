@@ -4,6 +4,10 @@
 #include <typeindex>
 #include <vector>
 
+#ifdef STRUKTUR_NET
+	#include "Engine/Net/Core/NetKnowledge.h"
+#endif
+
 // What a system touches, so the SystemManager can run systems that don't clash at the same time (docs/JobSystem.md,
 // phase 4). Every system is main-thread-only unless it says otherwise:
 //
@@ -17,6 +21,9 @@
 // the UI or audio: record structural changes in the SystemManager's CommandList instead, which is applied on the main
 // thread once the system's batch is done. It must also override ISystem::Prepare to create the storage of every
 // component it touches - EnTT creates a missing storage on first use, which is itself a structural change.
+//
+// With the net library in the build (STRUKTUR_NET), every type named here also needs a knowledge class
+// (Engine/Net/Core/NetKnowledge.h): a library's *Knowledge.h header, or STRUKTUR_NET_KNOWLEDGE beside the type.
 namespace Struktur::System
 {
 class SystemAccess
@@ -30,12 +37,18 @@ public:
 	template <typename... Types>
 	SystemAccess& Read()
 	{
+#ifdef STRUKTUR_NET
+		static_assert((Net::Tagged<Types> && ...), "Every type a system reads needs a knowledge class (see SystemAccess.h)");
+#endif
 		(Add<Types>(m_reads), ...);
 		return *this;
 	}
 	template <typename... Types>
 	SystemAccess& Write()
 	{
+#ifdef STRUKTUR_NET
+		static_assert((Net::Tagged<Types> && ...), "Every type a system writes needs a knowledge class (see SystemAccess.h)");
+#endif
 		(Add<Types>(m_writes), ...);
 		return *this;
 	}

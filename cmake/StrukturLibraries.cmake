@@ -354,7 +354,10 @@ function(struktur_add_libraries prefix)
     # --- net: roles, identities and (to come) the transport, replication and the lobby client -------------------------
     if("net" IN_LIST libraries)
         set(sources
-            Engine/Net/Ecs/NetRoles.h Engine/Net/Ecs/NetRoles.cpp)
+            Engine/Net/Ecs/NetRoles.h Engine/Net/Ecs/NetRoles.cpp
+            Engine/Net/Ecs/KnowledgeTable.h Engine/Net/Ecs/KnowledgeTable.cpp
+            Engine/Net/Ecs/EngineKnowledge.cpp
+            Engine/Core/CoreKnowledge.h Engine/ECS/EcsKnowledge.h)
         struktur_library(net SOURCES ${sources} LINK ${prefix}_core ${prefix}_ecs ${prefix}_gameplay StrukturNet)
     endif()
 

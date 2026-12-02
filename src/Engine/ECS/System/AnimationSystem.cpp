@@ -1,8 +1,11 @@
 #include "AnimationSystem.h"
 
+#include "Engine/Core/CoreKnowledge.h"
 #include "Engine/ECS/Component/Sprite.h"
 #include "Engine/ECS/Component/SpriteAnimation.h"
+#include "Engine/ECS/EcsKnowledge.h"
 #include "Engine/GameContext.h"
+#include "Engine/World/World2DKnowledge.h"
 
 void Struktur::System::AnimationSystem::Prepare(GameContext& context)
 {

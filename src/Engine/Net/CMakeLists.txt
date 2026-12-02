@@ -52,6 +52,7 @@ if(STRUKTUR_NET_BUILD_TESTS)
         Tests/TestMain.cpp
         Tests/NetTypesTests.cpp
         Tests/NetKnowledgeTests.cpp
+        Tests/NetRolesTests.cpp
     )
     target_include_directories(StrukturNetTests PRIVATE ${doctest_SOURCE_DIR}/doctest)
     target_link_libraries(StrukturNetTests PRIVATE StrukturNet)
@@ -61,4 +62,26 @@ if(STRUKTUR_NET_BUILD_TESTS)
 
     enable_testing()
     add_test(NAME StrukturNetTests COMMAND StrukturNetTests)
+
+    # The net library's EnTT parts (identities, roles, the knowledge table and its validator), compiled straight into
+    # their own test program so StrukturNet itself stays free of EnTT.
+    set(ENTT_INCLUDE_DIR ${STRUKTUR_REPO_ROOT}/third_party/entt/src)
+    if(EXISTS ${ENTT_INCLUDE_DIR}/entt/entt.hpp)
+        add_executable(StrukturNetEcsTests
+            Tests/TestMain.cpp
+            Tests/KnowledgeTableTests.cpp
+            Tests/NetRolesEcsTests.cpp
+            Ecs/KnowledgeTable.h    Ecs/KnowledgeTable.cpp
+            Ecs/NetRoles.h          Ecs/NetRoles.cpp
+        )
+        target_include_directories(StrukturNetEcsTests PRIVATE ${doctest_SOURCE_DIR}/doctest)
+        target_include_directories(StrukturNetEcsTests SYSTEM PRIVATE ${ENTT_INCLUDE_DIR})
+        target_link_libraries(StrukturNetEcsTests PRIVATE StrukturNet)
+        if(MSVC)
+            target_compile_options(StrukturNetEcsTests PRIVATE /W4)
+        endif()
+        add_test(NAME StrukturNetEcsTests COMMAND StrukturNetEcsTests)
+    else()
+        message(STATUS "StrukturNet: EnTT not found at ${ENTT_INCLUDE_DIR}; StrukturNetEcsTests not built")
+    endif()
 endif()

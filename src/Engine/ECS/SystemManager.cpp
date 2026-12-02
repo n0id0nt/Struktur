@@ -15,6 +15,12 @@ void Struktur::System::SystemManager::RunPhase(GameContext& context, const std::
 		for (const std::type_index& id : ids)
 		{
 			ISystem* system = m_systemMap[id].get();
+#ifdef STRUKTUR_NET
+			if (!Net::RunsIn(system->Roles(), m_netMode))
+			{
+				continue;
+			}
+#endif
 			phase.systems.push_back(system);
 			accesses.push_back(system->Access());
 		}

@@ -3,10 +3,13 @@
 #include <cmath>
 #include <random>
 
+#include "Engine/Core/CoreKnowledge.h"
 #include "Engine/ECS/Component/ParticleEmitter.h"
 #include "Engine/ECS/Component/Transform.h"
+#include "Engine/ECS/EcsKnowledge.h"
 #include "Engine/ECS/System/TransformSystem.h"
 #include "Engine/GameContext.h"
+#include "Engine/World/World2DKnowledge.h"
 #include "glm/gtc/constants.hpp"
 
 // Shared across every emitter/particle this system ever spawns - a single well-seeded generator is both

@@ -9,6 +9,9 @@
 #include "Engine/ECS/CommandList.h"
 #include "Engine/ECS/SystemAccess.h"
 #include "Engine/ECS/SystemSchedule.h"
+#ifdef STRUKTUR_NET
+	#include "Engine/Net/Core/NetRoles.h"
+#endif
 
 namespace Struktur
 {
@@ -38,6 +41,14 @@ public:
 	{
 		return SystemAccess::MainThread();
 	}
+#ifdef STRUKTUR_NET
+	// Where this system runs (see Engine/Net/Core/NetRoles.h). Every existing system serves the player's machine, so a
+	// dedicated server never runs it; the simulation and the game's rules add AUTHORITY.
+	virtual Net::SystemRoles Roles() const
+	{
+		return Net::SystemRole::LOCAL_PLAYER;
+	}
+#endif
 	// Runs on the main thread right before a worker system's batch. EnTT creates a component's storage the first
 	// time a non-const registry is asked for it (view<T>(), try_get<T>(), get<T>()) - a structural change two workers
 	// must never make at once - so a worker system ensures here (registry.storage<T>()) the storage of every
@@ -68,6 +79,19 @@ public:
 	{
 		m_parallel = parallel;
 	}
+#ifdef STRUKTUR_NET
+	// How this process takes part in a game. A system whose Roles() don't serve the mode is left out of every phase.
+	// Standalone by default, which runs every system.
+	void SetNetMode(Net::NetMode mode)
+	{
+		m_netMode = mode;
+		++m_scheduleVersion;
+	}
+	Net::NetMode GetNetMode() const
+	{
+		return m_netMode;
+	}
+#endif
 	bool IsParallel() const
 	{
 		return m_parallel;
@@ -187,6 +211,9 @@ private:
 	Phase m_fixedUpdatePhase;
 	int m_scheduleVersion = 0;
 	bool m_parallel       = true;
+#ifdef STRUKTUR_NET
+	Net::NetMode m_netMode = Net::NetMode::STANDALONE;
+#endif
 	CommandList m_commands;
 };
 }  // namespace System
