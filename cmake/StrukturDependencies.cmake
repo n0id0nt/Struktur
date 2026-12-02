@@ -163,7 +163,7 @@ option(STRUKTUR_BUILD_TESTS "Build the StrukturFitness unit tests" OFF)
 option(STRUKTUR_BUILD_TOOLS "Build trainer_probe" OFF)
 add_subdirectory(${STRUKTUR_ENGINE_DIR}/src/Engine/Fitness ${STRUKTUR_BINARY_DIR}/Fitness)
 
-# StrukturNet - ids, net modes and knowledge classes, the engine-free core of the gameplay and net libraries. Only built
+# StrukturNet - ids, net modes, knowledge classes, requests and predicted state, the engine-free core of the gameplay and net libraries. Only built
 # into games that link one of them. Its unit tests build when src/Engine/Net is configured on its own.
 set(STRUKTUR_NET_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(${STRUKTUR_ENGINE_DIR}/src/Engine/Net ${STRUKTUR_BINARY_DIR}/Net EXCLUDE_FROM_ALL)

@@ -1,6 +1,6 @@
 # StrukturNet - the engine-free core of networking and shared state (docs/networking/PLAN.md in a game that has one):
-# ids, net modes and knowledge classes today; requests, predicted state, replication and the transport interface as the
-# plan lands.
+# ids, net modes, knowledge classes, serialisation, requests and predicted state today; replication and the transport
+# interface as the plan lands.
 #
 # Deliberately free of SDL, bgfx, Wren and EnTT so the unit tests build on their own. Can be configured standalone
 # (cmake -S src/Engine/Net) for a fast test loop, or pulled in by the root CMakeLists via add_subdirectory(). The
@@ -27,6 +27,10 @@ get_filename_component(STRUKTUR_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.."
 set(NET_SOURCES
     Core/NetTypes.h         Core/NetTypes.cpp
     Core/NetKnowledge.h     Core/NetKnowledge.cpp
+    Core/NetRoles.h
+    Core/NetSerialise.h
+    Core/NetRequests.h      Core/NetRequests.cpp
+    Core/NetState.h
 )
 
 add_library(StrukturNet STATIC ${NET_SOURCES})
@@ -53,6 +57,9 @@ if(STRUKTUR_NET_BUILD_TESTS)
         Tests/NetTypesTests.cpp
         Tests/NetKnowledgeTests.cpp
         Tests/NetRolesTests.cpp
+        Tests/NetSerialiseTests.cpp
+        Tests/NetRequestsTests.cpp
+        Tests/NetStateTests.cpp
     )
     target_include_directories(StrukturNetTests PRIVATE ${doctest_SOURCE_DIR}/doctest)
     target_link_libraries(StrukturNetTests PRIVATE StrukturNet)
