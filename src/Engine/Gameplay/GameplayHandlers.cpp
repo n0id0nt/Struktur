@@ -101,8 +101,34 @@ static Net::RejectReason HandleSetBehaviour(const RequestContext& context, const
 	return Net::RejectReason::NONE;
 }
 
+static Net::RejectReason HandleSetPhase(const RequestContext& context, const SetPhase& request)
+{
+	if (context.client != Net::ClientId::SERVER)
+	{
+		return Net::RejectReason::NOT_PERMITTED;  // only the authority's game mode moves the phase
+	}
+	const entt::entity entity = context.actors.Find(request.actor);
+	if (entity == entt::entity{entt::null})
+	{
+		return Net::RejectReason::INVALID_VALUE;
+	}
+	GameModeState* state = context.registry.try_get<GameModeState>(entity);
+	if (state == nullptr || request.phase == 0)
+	{
+		return Net::RejectReason::INVALID_VALUE;
+	}
+	if (state->phase != request.phase)
+	{
+		state->phase          = request.phase;
+		state->phaseStartedAt = context.now;
+		ReportChange(context, request.actor, SetPhase::TYPE_ID, StateChange::Kind::CONFIRMED);
+	}
+	return Net::RejectReason::NONE;
+}
+
 void RegisterGameplayHandlers(RequestRouter& router)
 {
+	router.Register<SetPhase, &HandleSetPhase>();
 	router.Register<ActivateAbility, &HandleActivateAbility>();
 	router.Register<SetBehaviour, &HandleSetBehaviour>();
 }

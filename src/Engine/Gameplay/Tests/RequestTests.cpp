@@ -316,9 +316,9 @@ TEST_CASE("The router refuses a type nobody handles and a body that doesn't deco
 TEST_CASE("A request type is handled by one handler")
 {
 	World world;
-	CHECK(world.router.GetCount() == 2);
+	CHECK(world.router.GetCount() == 3);
 	CHECK_FALSE(world.router.Register(ActivateAbility::TYPE_ID, nullptr));
-	CHECK(world.router.GetCount() == 2);
+	CHECK(world.router.GetCount() == 3);
 }
 
 TEST_CASE("Draining applies every request in order, empties the outbox and counts the rejections")
@@ -367,4 +367,56 @@ TEST_CASE("The gameplay components carry knowledge classes and round-trip")
 	CHECK(decoded.startAt == 123456789);
 	CHECK(decoded.parameter == 4);
 	CHECK(decoded.key == request.key);
+}
+
+// --- game modes -------------------------------------------------------------------------------------------------
+
+TEST_CASE("Only the authority moves a mode's phase, and the change and its time are state")
+{
+	World world;
+	world.registry.emplace<GameModeState>(world.actor);
+	SetPhase request;
+	request.actor = ACTOR;
+	request.phase = 2;
+	Outbox outbox;
+	outbox.Send(request);
+	std::vector<RejectReason> results;
+	world.router.Drain(world.Context(OWNER, 500'000), outbox, &results);
+	CHECK(results[0] == RejectReason::NOT_PERMITTED);
+	CHECK(world.registry.get<GameModeState>(world.actor).phase == 0);
+
+	outbox.Send(request);
+	results.clear();
+	world.router.Drain(world.Context(ClientId::SERVER, 1'000'000), outbox, &results);
+	CHECK(results[0] == RejectReason::NONE);
+	CHECK(world.registry.get<GameModeState>(world.actor).phase == 2);
+	CHECK(world.registry.get<GameModeState>(world.actor).phaseStartedAt == 1'000'000);
+	REQUIRE(world.changes.size() == 1);
+	CHECK(world.changes[0].requestType == SetPhase::TYPE_ID);
+
+	// The same phase again keeps the time it started and reports nothing.
+	outbox.Send(request);
+	world.router.Drain(world.Context(ClientId::SERVER, 5'000'000), outbox);
+	CHECK(world.registry.get<GameModeState>(world.actor).phaseStartedAt == 1'000'000);
+	CHECK(world.changes.size() == 1);
+}
+
+TEST_CASE("A phase needs an event with a game mode state, and zero is not a phase")
+{
+	World world;
+	SetPhase request;
+	request.actor = ACTOR;
+	request.phase = 1;
+	const RequestContext authority = world.Context(ClientId::SERVER, 0);
+	CHECK(world.router.Apply(authority, SetPhase::TYPE_ID, Encode(request)) == RejectReason::INVALID_VALUE);
+	world.registry.emplace<GameModeState>(world.actor);
+	request.phase = 0;
+	CHECK(world.router.Apply(authority, SetPhase::TYPE_ID, Encode(request)) == RejectReason::INVALID_VALUE);
+
+	GameModeState state;
+	state.phase          = 3;
+	state.phaseStartedAt = 42;
+	GameModeState decoded;
+	REQUIRE(Decode(Encode(state), decoded));
+	CHECK(decoded == state);
 }

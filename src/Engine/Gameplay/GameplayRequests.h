@@ -55,8 +55,26 @@ struct SetBehaviour
 		stream.Value(behaviour);
 	}
 };
+
+// A game mode moves its event to another phase. Only the authority makes it.
+struct SetPhase
+{
+	static constexpr uint16_t TYPE_ID              = 3;
+	static constexpr Net::RequestCategory CATEGORY = Net::RequestCategory::GAMEPLAY;
+	static constexpr uint16_t PER_MINUTE           = 600;
+	Net::NetId actor                               = Net::NetId::INVALID;  // the event's entity
+	uint16_t phase                                 = 0;
+
+	template <typename Stream>
+	void Serialise(Stream& stream)
+	{
+		stream.Value(actor);
+		stream.Value(phase);
+	}
+};
 }  // namespace Struktur::Gameplay
 
+STRUKTUR_NET_KNOWLEDGE(Struktur::Gameplay::SetPhase, PRIVATE_OWNED)
 STRUKTUR_NET_KNOWLEDGE(Struktur::Gameplay::ActivateAbility, PRIVATE_OWNED)
 STRUKTUR_NET_KNOWLEDGE(Struktur::Gameplay::SetBehaviour, PRIVATE_OWNED)
 

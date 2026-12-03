@@ -84,6 +84,6 @@ private:
 	std::vector<Entry> m_entries;
 };
 
-// The engine's own requests: ActivateAbility and SetBehaviour.
+// The engine's own requests: ActivateAbility, SetBehaviour and SetPhase.
 void RegisterGameplayHandlers(RequestRouter& router);
 }  // namespace Struktur::Gameplay

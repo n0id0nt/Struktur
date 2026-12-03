@@ -2,6 +2,7 @@
 
 #include "Engine/Gameplay/Controller.h"
 #include "Engine/Gameplay/GameplayTypes.h"
+#include "Engine/Net/Core/NetTypes.h"
 
 namespace Struktur::Gameplay
 {
@@ -33,6 +34,24 @@ struct ActiveBehaviour
 	void Serialise(Stream& stream)
 	{
 		stream.Value(id);
+	}
+};
+// A game mode's phase, on the entity that stands for the event (a race, a workout, a free ride). The mode itself is the
+// behaviour that entity runs: it decides on the authority which phase the event is in, with a SetPhase request, and
+// everyone sees the phase as state. Which numbers mean which phase is the mode's own.
+struct GameModeState
+{
+	static constexpr uint16_t SCHEMA_VERSION = 1;
+	uint16_t phase                   = 0;  // 0: not decided yet
+	Net::ServerMicros phaseStartedAt = 0;
+
+	bool operator==(const GameModeState&) const = default;
+
+	template <typename Stream>
+	void Serialise(Stream& stream)
+	{
+		stream.Value(phase);
+		stream.Value(phaseStartedAt);
 	}
 };
 }  // namespace Struktur::Gameplay
