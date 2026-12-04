@@ -84,7 +84,7 @@ Each game records the engine commit it uses. There will be three copies of the e
 | `dialogue` | dialogue manager, registry, substitution | core | wren |
 | `flag` | flags and their saving | core | wren |
 | `fitness` | Bluetooth, trainer and sensors, `TrainerInput` | core | ecs, wren |
-| `gameplay` | controllers, behaviours, abilities, the request router and net identities (game modes and blackboards to come); runs in every net mode, single player included | core, ecs | – |
+| `gameplay` | controllers, behaviours and behaviour selectors (C++, or Wren with `wren`), abilities, the request router, game mode state and net identities (blackboard jobs to come); runs in every net mode, single player included | core, ecs | wren |
 | `net` | the knowledge table and debug validator (the transport, replication and lobby client to come) | core, ecs, gameplay | – |
 | `editor` | ImGui editor, debug drawing, level viewer | core, ecs | ui, physics, dialogue, wren, world2d |
 

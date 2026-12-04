@@ -24,6 +24,8 @@ struktur_add_check(fitness LIBRARIES fitness)
 struktur_add_check(model3d LIBRARIES model3d)
 # gameplay without net: single player runs the gameplay framework with no networking in the build.
 struktur_add_check(gameplay LIBRARIES gameplay)
+# gameplay with behaviours and selectors written in Wren.
+struktur_add_check(wren_gameplay LIBRARIES wren gameplay)
 struktur_add_check(net LIBRARIES net)
 
 # Libraries that use each other, in the combinations games choose.

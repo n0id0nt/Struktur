@@ -218,6 +218,7 @@ void RegisterAudioBindings(BindingRegistry& registry);
 void RegisterLocalizationBindings(BindingRegistry& registry);
 void RegisterFitnessBindings(BindingRegistry& registry);
 void RegisterJobsBindings(BindingRegistry& registry);
+void RegisterGameplayBindings(BindingRegistry& registry);
 
 // Every binding of the engine libraries in the build. A game calls it from its own registration function.
 void RegisterEngineBindings(BindingRegistry& registry);

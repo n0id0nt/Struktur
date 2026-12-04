@@ -37,7 +37,7 @@ bool BehaviourRegistry::Run(BehaviourId id, const ActorContext& context, Outbox&
 	{
 		if (entry.id == id)
 		{
-			entry.update(context, outbox);
+			entry.update(entry.user, context, outbox);
 			return true;
 		}
 	}
@@ -61,13 +61,13 @@ size_t BehaviourRegistry::GetCount() const
 	return m_entries.size();
 }
 
-bool BehaviourRegistry::Add(BehaviourId id, UpdateFunction update)
+bool BehaviourRegistry::Add(BehaviourId id, UpdateFunction update, void* user)
 {
-	if (id == BehaviourId::NONE || Contains(id))
+	if (id == BehaviourId::NONE || update == nullptr || Contains(id))
 	{
 		return false;
 	}
-	m_entries.push_back(Entry{id, update});
+	m_entries.push_back(Entry{id, update, user});
 	return true;
 }
 }  // namespace Struktur::Gameplay

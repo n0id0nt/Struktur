@@ -13,6 +13,8 @@
 #define GAMEPLAY_KNOWLEDGE_LIST(X)                       \
 	X(Struktur::Gameplay::Controller, REPLICATED)        \
 	X(Struktur::Gameplay::ActiveBehaviour, REPLICATED)   \
+	X(Struktur::Gameplay::BehaviourSelector, REPLICATED) \
+	X(Struktur::Gameplay::SelectionNeeded, LOCAL)        \
 	X(Struktur::Gameplay::GameModeState, REPLICATED)     \
 	X(Struktur::Gameplay::OverlayAbilities, PREDICTED)   \
 	X(Struktur::Gameplay::AbilityRecord, PREDICTED)

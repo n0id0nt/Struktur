@@ -356,8 +356,18 @@ function(struktur_add_libraries prefix)
             Engine/Gameplay/RequestRouter.h Engine/Gameplay/RequestRouter.cpp
             Engine/Gameplay/GameplayHandlers.cpp
             Engine/Gameplay/GameplayKnowledge.h
+            Engine/Gameplay/Selector.h Engine/Gameplay/Selector.cpp
+            Engine/Gameplay/ScriptValues.h Engine/Gameplay/ScriptValues.cpp
+            Engine/Gameplay/ScriptCheck.h Engine/Gameplay/ScriptCheck.cpp
             Engine/Net/Ecs/NetRoles.h Engine/Net/Ecs/NetRoles.cpp)
-        struktur_library(gameplay SOURCES ${sources} LINK ${prefix}_core ${prefix}_ecs StrukturNet)
+        # Behaviours and selectors written in Wren.
+        if(has_wren)
+            list(APPEND sources
+                Engine/Gameplay/GameplayScripts.h Engine/Gameplay/GameplayScripts.cpp
+                WrenBindings/WrenGameplay.cpp)
+        endif()
+        struktur_optional(optional wren)
+        struktur_library(gameplay SOURCES ${sources} LINK ${prefix}_core ${prefix}_ecs StrukturNet ${optional})
     endif()
 
     # --- net: roles, identities and (to come) the transport, replication and the lobby client -------------------------

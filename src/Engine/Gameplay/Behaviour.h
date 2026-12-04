@@ -64,13 +64,21 @@ concept Behaviour = std::is_empty_v<Type> && requires(const Type behaviour, cons
 class BehaviourRegistry
 {
 public:
-	using UpdateFunction = void (*)(const ActorContext&, Outbox&);
+	// `user` is what the behaviour was registered with: null for a C++ behaviour.
+	using UpdateFunction = void (*)(void* user, const ActorContext&, Outbox&);
 
 	// False if the id is NONE or already registered (the first registration stands).
 	template <Behaviour Type>
 	bool Register()
 	{
-		return Add(Type::ID, &CallUpdate<Type>);
+		return Add(Type::ID, &CallUpdate<Type>, nullptr);
+	}
+
+	// A behaviour that needs to find its code, such as a script (GameplayScripts.h). `user` is handed back on every
+	// call and must outlive the registry's use of it; it is not a place for the behaviour to keep data.
+	bool Register(BehaviourId id, UpdateFunction update, void* user)
+	{
+		return Add(id, update, user);
 	}
 
 	// Runs the behaviour; false if the id is not registered.
@@ -80,18 +88,19 @@ public:
 
 private:
 	template <Behaviour Type>
-	static void CallUpdate(const ActorContext& context, Outbox& outbox)
+	static void CallUpdate(void*, const ActorContext& context, Outbox& outbox)
 	{
 		const Type behaviour{};
 		behaviour.Update(context, outbox);
 	}
 
-	bool Add(BehaviourId id, UpdateFunction update);
+	bool Add(BehaviourId id, UpdateFunction update, void* user);
 
 	struct Entry
 	{
 		BehaviourId id;
 		UpdateFunction update;
+		void* user;
 	};
 	std::vector<Entry> m_entries;
 };

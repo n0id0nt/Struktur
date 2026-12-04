@@ -46,5 +46,8 @@ void RegisterEngineBindings(BindingRegistry& registry)
 #ifdef STRUKTUR_FITNESS
 	RegisterFitnessBindings(registry);
 #endif
+#ifdef STRUKTUR_GAMEPLAY
+	RegisterGameplayBindings(registry);
+#endif
 }
 }  // namespace Struktur::Wren

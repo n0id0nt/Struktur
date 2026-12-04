@@ -1,6 +1,7 @@
 #include "Engine/Gameplay/GameplayComponents.h"
 #include "Engine/Gameplay/GameplayRequests.h"
 #include "Engine/Gameplay/RequestRouter.h"
+#include "Engine/Gameplay/Selector.h"
 
 namespace Struktur::Gameplay
 {
@@ -73,6 +74,8 @@ static Net::RejectReason HandleActivateAbility(const RequestContext& context, co
 	if (reason == Net::RejectReason::NONE && change != AbilityState::Change::NONE)
 	{
 		ReportChange(context, request.actor, ActivateAbility::TYPE_ID, StateChange::Kind::CONFIRMED);
+		// Its selector is asked again, once a locking ability has ended.
+		MarkForSelection(context.registry, entity);
 	}
 	return reason;
 }
@@ -122,6 +125,7 @@ static Net::RejectReason HandleSetPhase(const RequestContext& context, const Set
 		state->phase          = request.phase;
 		state->phaseStartedAt = context.now;
 		ReportChange(context, request.actor, SetPhase::TYPE_ID, StateChange::Kind::CONFIRMED);
+		MarkAllForSelection(context.registry);
 	}
 	return Net::RejectReason::NONE;
 }

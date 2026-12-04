@@ -36,6 +36,27 @@ struct ActiveBehaviour
 		stream.Value(id);
 	}
 };
+// Which selector chooses this actor's behaviour. An actor without one keeps the behaviour it was given.
+struct BehaviourSelector
+{
+	static constexpr uint16_t SCHEMA_VERSION = 1;
+	SelectorId id = SelectorId::NONE;
+
+	bool operator==(const BehaviourSelector&) const = default;
+
+	template <typename Stream>
+	void Serialise(Stream& stream)
+	{
+		stream.Value(id);
+	}
+};
+
+// Something this actor's selector may care about changed, and it has not been asked since (Selector.h). The
+// authority's own bookkeeping: a machine that becomes the authority marks every actor.
+struct SelectionNeeded
+{
+};
+
 // A game mode's phase, on the entity that stands for the event (a race, a workout, a free ride). The mode itself is the
 // behaviour that entity runs: it decides on the authority which phase the event is in, with a SetPhase request, and
 // everyone sees the phase as state. Which numbers mean which phase is the mode's own.
