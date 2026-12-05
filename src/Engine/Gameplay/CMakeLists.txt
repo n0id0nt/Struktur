@@ -18,6 +18,7 @@ if(NOT EXISTS ${ENTT_INCLUDE_DIR}/entt/entt.hpp)
     message(FATAL_ERROR "EnTT not found at ${ENTT_INCLUDE_DIR}: fetch the engine's third_party submodules")
 endif()
 
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../Jobs ${CMAKE_BINARY_DIR}/Jobs)
 set(STRUKTUR_NET_BUILD_TESTS OFF)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../Net ${CMAKE_BINARY_DIR}/Net)
 
@@ -38,6 +39,7 @@ add_executable(StrukturGameplayTests
     Tests/BehaviourTests.cpp
     Tests/RequestTests.cpp
     Tests/SelectorTests.cpp
+    Tests/BlackboardTests.cpp
     Tests/ScriptCheckTests.cpp
     Controller.h            Controller.cpp
     GameplayTypes.h
@@ -49,13 +51,14 @@ add_executable(StrukturGameplayTests
     RequestRouter.h         RequestRouter.cpp
     GameplayHandlers.cpp
     Selector.h              Selector.cpp
+    Blackboard.h            Blackboard.cpp
     ScriptValues.h          ScriptValues.cpp
     ScriptCheck.h           ScriptCheck.cpp
     ../Net/Ecs/NetRoles.h   ../Net/Ecs/NetRoles.cpp
 )
 target_include_directories(StrukturGameplayTests PRIVATE ${doctest_SOURCE_DIR}/doctest)
 target_include_directories(StrukturGameplayTests SYSTEM PRIVATE ${ENTT_INCLUDE_DIR})
-target_link_libraries(StrukturGameplayTests PRIVATE StrukturNet)
+target_link_libraries(StrukturGameplayTests PRIVATE StrukturNet StrukturJobs)
 if(MSVC)
     target_compile_options(StrukturGameplayTests PRIVATE /W4)
 endif()

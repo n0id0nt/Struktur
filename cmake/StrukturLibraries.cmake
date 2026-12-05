@@ -357,6 +357,7 @@ function(struktur_add_libraries prefix)
             Engine/Gameplay/GameplayHandlers.cpp
             Engine/Gameplay/GameplayKnowledge.h
             Engine/Gameplay/Selector.h Engine/Gameplay/Selector.cpp
+            Engine/Gameplay/Blackboard.h Engine/Gameplay/Blackboard.cpp
             Engine/Gameplay/ScriptValues.h Engine/Gameplay/ScriptValues.cpp
             Engine/Gameplay/ScriptCheck.h Engine/Gameplay/ScriptCheck.cpp
             Engine/Net/Ecs/NetRoles.h Engine/Net/Ecs/NetRoles.cpp)
