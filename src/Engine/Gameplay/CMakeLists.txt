@@ -40,6 +40,7 @@ add_executable(StrukturGameplayTests
     Tests/RequestTests.cpp
     Tests/SelectorTests.cpp
     Tests/BlackboardTests.cpp
+    Tests/MontageTests.cpp
     Tests/ScriptCheckTests.cpp
     Controller.h            Controller.cpp
     GameplayTypes.h
@@ -52,6 +53,7 @@ add_executable(StrukturGameplayTests
     GameplayHandlers.cpp
     Selector.h              Selector.cpp
     Blackboard.h            Blackboard.cpp
+    Montage.h               Montage.cpp
     ScriptValues.h          ScriptValues.cpp
     ScriptCheck.h           ScriptCheck.cpp
     ../Net/Ecs/NetRoles.h   ../Net/Ecs/NetRoles.cpp

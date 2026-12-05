@@ -5,6 +5,7 @@
 #include "Engine/Gameplay/Ability.h"
 #include "Engine/Gameplay/GameplayComponents.h"
 #include "Engine/Gameplay/GameplayRequests.h"
+#include "Engine/Gameplay/Montage.h"
 #include "Engine/Net/Core/NetKnowledge.h"
 #include "Engine/Net/Ecs/NetRoles.h"
 
@@ -15,6 +16,7 @@
 	X(Struktur::Gameplay::ActiveBehaviour, REPLICATED)   \
 	X(Struktur::Gameplay::BehaviourSelector, REPLICATED) \
 	X(Struktur::Gameplay::SelectionNeeded, LOCAL)        \
+	X(Struktur::Gameplay::MontagePlayback, LOCAL)        \
 	X(Struktur::Gameplay::GameModeState, REPLICATED)     \
 	X(Struktur::Gameplay::OverlayAbilities, PREDICTED)   \
 	X(Struktur::Gameplay::AbilityRecord, PREDICTED)
