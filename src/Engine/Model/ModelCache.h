@@ -70,6 +70,11 @@ public:
 
 	// Needs bgfx initialised.
 	void Initialise();
+	// Models loaded from here on take their textures with mipmaps (TextureResource::UseMipmaps). Off to start with.
+	void SetTextureMipmaps(bool enabled)
+	{
+		m_textureMipmaps = enabled;
+	}
 	// Releases every model and texture. Call before the resource manager and bgfx shut down.
 	void Shutdown();
 
@@ -88,5 +93,6 @@ private:
 	std::unordered_map<std::string, std::unique_ptr<GpuModel>> m_models;  // null = failed to load
 	bgfx::TextureHandle m_white = BGFX_INVALID_HANDLE;
 	bgfx::TextureHandle m_black = BGFX_INVALID_HANDLE;
+	bool m_textureMipmaps       = false;
 };
 }  // namespace Struktur::Model

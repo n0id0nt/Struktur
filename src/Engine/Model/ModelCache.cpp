@@ -132,6 +132,10 @@ bool ModelCache::Upload(GameContext& context, const ModelData& data, GpuModel& m
 				return false;
 			}
 			gpu.resource = context.GetResourceManager().GetTexture(context, part.texture);
+			if (gpu.resource && m_textureMipmaps)
+			{
+				gpu.resource->UseMipmaps();
+			}
 			if (!gpu.resource || !gpu.resource.EnsureReady(context))
 			{
 				return false;
@@ -142,6 +146,10 @@ bool ModelCache::Upload(GameContext& context, const ModelData& data, GpuModel& m
 		if (!part.emissive.empty() && FileSystem::Exists(part.emissive))
 		{
 			gpu.emissiveResource = context.GetResourceManager().GetTexture(context, part.emissive);
+			if (gpu.emissiveResource && m_textureMipmaps)
+			{
+				gpu.emissiveResource->UseMipmaps();
+			}
 			if (gpu.emissiveResource && gpu.emissiveResource.EnsureReady(context))
 			{
 				gpu.emissive = gpu.emissiveResource->texture;

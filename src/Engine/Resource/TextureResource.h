@@ -39,6 +39,8 @@ private:
 	std::vector<uint8_t> m_pixels;  // decoded RGBA8, kept until LoadToGpu() uploads it
 	int m_width  = 0;
 	int m_height = 0;
+	bool m_mipmaps      = false;
+	float m_alphaCutoff = 0.0f;
 
 public:
 	bgfx::TextureHandle texture = BGFX_INVALID_HANDLE;
@@ -56,6 +58,14 @@ public:
 	bool IsGpuResourceValid() const override;
 	size_t GetMemoryUsage() const override;
 	size_t GetGpuMemoryUsage() const override;
+	// Uploads the texture with a mip chain (MipChain.h), for pictures drawn far smaller than they are; `alphaCutoff`
+	// above 0 keeps cut-outs from thinning. Sprites and UI don't ask, and stay as they were. Ask before the texture
+	// first goes to the GPU: afterwards it's ignored, with a warning.
+	void UseMipmaps(float alphaCutoff = 0.0f);
+	bool HasMipmaps() const
+	{
+		return m_mipmaps;
+	}
 	int GetWidth() const
 	{
 		return m_width;

@@ -122,6 +122,7 @@ function(struktur_add_libraries prefix)
         Engine/Resource/SoundResource.h Engine/Resource/SoundResource.cpp
         Engine/Resource/FontResource.h Engine/Resource/FontResource.cpp
         Engine/Resource/MusicResource.h Engine/Resource/MusicResource.cpp
+        Engine/Resource/MipChain.h Engine/Resource/MipChain.cpp
         Engine/Resource/TextureResource.h Engine/Resource/TextureResource.cpp
         Engine/Resource/ShaderResource.h Engine/Resource/ShaderResource.cpp
         Engine/Util/Noise.h Engine/Util/Noise.cpp

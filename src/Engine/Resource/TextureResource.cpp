@@ -2,6 +2,7 @@
 
 #include "Debug/Assertions.h"
 #include "Engine/Core/FileSystem.h"
+#include "Engine/Resource/MipChain.h"
 
 // bimg vendors stb_image's header but its own STB_IMAGE_IMPLEMENTATION lives in bimg_decode, a much heavier
 // target (pulls in AVIF/dav1d/libavif) that's otherwise unused here - compile the implementation directly
@@ -19,6 +20,8 @@ Struktur::Resource::TextureResource::TextureResource(TextureResource&& other) no
       m_pixels(std::move(other.m_pixels)),
       m_width(other.m_width),
       m_height(other.m_height),
+      m_mipmaps(other.m_mipmaps),
+      m_alphaCutoff(other.m_alphaCutoff),
       texture(other.texture)
 {
 	other.texture  = BGFX_INVALID_HANDLE;
@@ -36,6 +39,8 @@ Struktur::Resource::TextureResource& Struktur::Resource::TextureResource::operat
 		m_pixels       = std::move(other.m_pixels);
 		m_width        = other.m_width;
 		m_height       = other.m_height;
+		m_mipmaps      = other.m_mipmaps;
+		m_alphaCutoff  = other.m_alphaCutoff;
 		texture        = other.texture;
 		other.texture  = BGFX_INVALID_HANDLE;
 		other.m_width  = 0;
@@ -117,10 +122,13 @@ bool Struktur::Resource::TextureResource::LoadToGpu(GameContext& context)
 		return true;
 	}
 
-	const bgfx::Memory* memory = bgfx::copy(m_pixels.data(), (uint32_t)m_pixels.size());
+	const std::vector<uint8_t> chain =
+	    m_mipmaps ? BuildMipChain(m_pixels.data(), m_width, m_height, m_alphaCutoff) : std::vector<uint8_t>();
+	const std::vector<uint8_t>& upload = m_mipmaps ? chain : m_pixels;
+	const bgfx::Memory* memory         = bgfx::copy(upload.data(), (uint32_t)upload.size());
 	// Point (nearest-neighbor) sampling instead of bgfx's default bilinear - keeps pixel art crisp instead of
 	// blurring it when sprites/tiles are scaled or land on non-integer pixel boundaries.
-	texture = bgfx::createTexture2D((uint16_t)m_width, (uint16_t)m_height, false, 1, bgfx::TextureFormat::RGBA8,
+	texture = bgfx::createTexture2D((uint16_t)m_width, (uint16_t)m_height, m_mipmaps, 1, bgfx::TextureFormat::RGBA8,
 	                                BGFX_SAMPLER_POINT, memory);
 	if (bgfx::isValid(texture))
 	{
@@ -152,5 +160,19 @@ size_t Struktur::Resource::TextureResource::GetMemoryUsage() const
 
 size_t Struktur::Resource::TextureResource::GetGpuMemoryUsage() const
 {
-	return GetMemoryUsage();  // Same as disk for simple case
+	return isLoaded && m_mipmaps ? MipChainBytes(m_width, m_height) : GetMemoryUsage();
+}
+
+void Struktur::Resource::TextureResource::UseMipmaps(float alphaCutoff)
+{
+	if (IsGpuResourceValid())
+	{
+		if (!m_mipmaps)
+		{
+			DEBUG_WARNING("Texture %s: mipmaps asked for after it went to the GPU without them", filePath);
+		}
+		return;
+	}
+	m_mipmaps     = true;
+	m_alphaCutoff = alphaCutoff;
 }

@@ -136,6 +136,20 @@ void Struktur::Renderer::GraphicsDevice::SetVSync(bool enabled)
 	}
 }
 
+void Struktur::Renderer::GraphicsDevice::SetAnisotropicFiltering(bool enabled)
+{
+	const uint32_t flags = enabled ? m_resetFlags | BGFX_RESET_MAXANISOTROPY : m_resetFlags & ~BGFX_RESET_MAXANISOTROPY;
+	if (flags == m_resetFlags)
+	{
+		return;
+	}
+	m_resetFlags = flags;
+	if (m_initialised)
+	{
+		Resize(m_width, m_height);  // as SetVSync does
+	}
+}
+
 void Struktur::Renderer::GraphicsDevice::SetWorldRenderTarget(bgfx::FrameBufferHandle frameBuffer, uint16_t width,
                                                               uint16_t height)
 {

@@ -55,6 +55,10 @@ public:
 		return (m_resetFlags & BGFX_RESET_VSYNC) != 0;
 	}
 
+	// Lets samplers that ask for anisotropic filtering (BGFX_SAMPLER_MIN_ANISOTROPIC) have the GPU's most
+	// (BGFX_RESET_MAXANISOTROPY); without it they filter as ordinary linear ones. Off to start with.
+	void SetAnisotropicFiltering(bool enabled);
+
 	// Redirects the game's views into an offscreen framebuffer (the editor's game-viewport panel) instead of the
 	// real backbuffer - a one-time sticky redirect, not a per-frame push/pop like raylib's BeginTextureMode.
 	// width/height are the framebuffer's own (fixed, game-resolution) size, cached so Resize() can keep the
