@@ -274,6 +274,10 @@ public:
 	// UIBatch::quadZIndex/sortedQuadOrder and Flush()) - callers pass their own GetZIndex().
 	void DrawRect(UIBatchHandle batch, const UIBatchSlot& slot, const Util::Math::Rect& rect, const Util::Color& color,
 	              int32_t zIndex);
+	// Writes one quad into the slot's quad number `quad`, blending from startColor to endColor left to right, or top
+	// to bottom when vertical (see UI::UIGradient).
+	void DrawGradientRect(UIBatchHandle batch, const UIBatchSlot& slot, uint32_t quad, const Util::Math::Rect& rect,
+	                      const Util::Color& startColor, const Util::Color& endColor, bool vertical, int32_t zIndex);
 	// Writes 4 quads (top/bottom/left/right bars) - slot must have quadCapacity >= 4.
 	void DrawRectOutline(UIBatchHandle batch, const UIBatchSlot& slot, const Util::Math::Rect& rect, float thickness,
 	                     const Util::Color& color, int32_t zIndex);

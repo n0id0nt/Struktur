@@ -13,6 +13,7 @@
 #include "Engine/UI/UIBorder.h"
 #include "Engine/UI/UIClip.h"
 #include "Engine/UI/UIColor.h"
+#include "Engine/UI/UIGradient.h"
 #include "Engine/UI/UIInputHint.h"
 #include "Engine/UI/UILabel.h"
 #include "Engine/UI/UINineSlice.h"
@@ -890,6 +891,98 @@ void wren_UIColorSetColor(WrenVM* vm)
 	                               (unsigned char)color->value.b, (unsigned char)color->value.a};
 	Struktur::UI::UIColor* uiColor = dynamic_cast<Struktur::UI::UIColor*>(uiElement->element);
 	uiColor->SetColor(rayColor);
+}
+
+// ============================================================================
+// UIGRADIENT BINDINGS
+// ============================================================================
+
+void wren_UIGradientAllocate(WrenVM* vm)
+{
+	wrenSetSlotNewForeign(vm, 0, 0, sizeof(WrenUIElement));
+}
+
+void wren_UIGradientFinalize(void* data)
+{
+	WrenUIElement* uiElement = (WrenUIElement*)data;
+	uiElement->~WrenUIElement();
+}
+
+// UIGradient.new(_,_,_,_)
+void wren_UIGradientNew(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+
+	WrenVec2* positionPixel      = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 1));
+	WrenVec2* positionPercentage = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 2));
+	WrenVec2* sizePixel          = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 3));
+	WrenVec2* sizePercentage     = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 4));
+	auto* gradient = new Struktur::UI::UIGradient(positionPixel->value, positionPercentage->value, sizePixel->value,
+	                                              sizePercentage->value);
+	new (uiElement) WrenUIElement{gradient};
+#ifdef DEBUG
+	char stackBuffer[4096];
+	uiElement->callstack = wrenTraceGetCallStackString(vm, stackBuffer, sizeof(stackBuffer));
+#endif
+}
+
+// UIGradient.setStops(positions, colors) - a list of numbers 0..1 and a list of Vec4 colours of the same length.
+void wren_UIGradientSetStops(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+	if (!uiElement->element)
+	{
+		DEBUG_ERROR("UIGradient.setStops: element is Null");
+		return;
+	}
+	if (wrenGetSlotType(vm, 1) != WREN_TYPE_LIST || wrenGetSlotType(vm, 2) != WREN_TYPE_LIST)
+	{
+		DEBUG_ERROR("UIGradient.setStops: expected a list of positions and a list of colours");
+		return;
+	}
+	const int count = wrenGetListCount(vm, 1);
+	if (wrenGetListCount(vm, 2) != count)
+	{
+		DEBUG_ERROR("UIGradient.setStops: %d positions but %d colours", count, wrenGetListCount(vm, 2));
+		return;
+	}
+
+	wrenEnsureSlots(vm, 4);  // slot 3 holds one list element at a time
+	std::vector<Struktur::UI::GradientStop> stops;
+	stops.reserve(count);
+	for (int i = 0; i < count; ++i)
+	{
+		wrenGetListElement(vm, 1, i, 3);
+		if (wrenGetSlotType(vm, 3) != WREN_TYPE_NUM)
+		{
+			DEBUG_ERROR("UIGradient.setStops: position %d is not a number", i);
+			return;
+		}
+		const float position = static_cast<float>(wrenGetSlotDouble(vm, 3));
+		wrenGetListElement(vm, 2, i, 3);
+		if (wrenGetSlotType(vm, 3) != WREN_TYPE_FOREIGN)
+		{
+			DEBUG_ERROR("UIGradient.setStops: colour %d is not a Vec4", i);
+			return;
+		}
+		const WrenVec4* color = static_cast<WrenVec4*>(wrenGetSlotForeign(vm, 3));
+		stops.push_back({position, Struktur::Util::Color{(unsigned char)color->value.r, (unsigned char)color->value.g,
+		                                                 (unsigned char)color->value.b,
+		                                                 (unsigned char)color->value.a}});
+	}
+	static_cast<Struktur::UI::UIGradient*>(uiElement->element)->SetStops(std::move(stops));
+}
+
+// UIGradient.setVertical(isVertical)
+void wren_UIGradientSetVertical(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+	if (!uiElement->element)
+	{
+		DEBUG_ERROR("UIGradient.setVertical: element is Null");
+		return;
+	}
+	static_cast<Struktur::UI::UIGradient*>(uiElement->element)->SetVertical(wrenGetSlotBool(vm, 1));
 }
 
 // ============================================================================
@@ -1910,6 +2003,17 @@ WREN_BINDING_MODULE(UI)
 	WREN_CONSTRUCTOR(registry, "ui", "UIColor", "new(_,_,_,_)", wren_UIColorNew,
 	                 "Create UIColor with absolutePosition, relativePosition, absoluteSize, relativeSize components");
 	WREN_CLASS_METHOD(registry, "ui", "UIColor", "setColor(_)", wren_UIColorSetColor, "Sets the UIColor's color");
+
+	// Register UIGradient foreign class - a rect filled with a linear gradient (see UIGradient.h)
+	WREN_FOREIGN_CLASS(registry, "ui", "UIGradient", wren_UIGradientAllocate, wren_UIGradientFinalize,
+	                   "UI linear gradient rect component");
+	WREN_CLASS_INHERITANCE(registry, "ui", "UIGradient", "UIElement");
+	WREN_CONSTRUCTOR(registry, "ui", "UIGradient", "new(_,_,_,_)", wren_UIGradientNew,
+	                 "Creates a gradient rect from position, anchor, size and relative size");
+	WREN_CLASS_METHOD(registry, "ui", "UIGradient", "setStops(_,_)", wren_UIGradientSetStops,
+	                  "Sets the colour stops: a list of positions 0..1 and a list of Vec4 colours");
+	WREN_CLASS_METHOD(registry, "ui", "UIGradient", "setVertical(_)", wren_UIGradientSetVertical,
+	                  "Runs the gradient top to bottom instead of left to right");
 
 	// Register UITexture foreign class - minimal textured rect (see UITexture.h), for when you only want a
 	// texture without UIPanel's bundled solid-color/border support.

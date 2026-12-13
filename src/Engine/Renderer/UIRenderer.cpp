@@ -689,6 +689,32 @@ void Struktur::Renderer::UIRenderer::DrawRect(UIBatchHandle batchHandle, const U
 	batch->dirty = true;
 }
 
+void Struktur::Renderer::UIRenderer::DrawGradientRect(UIBatchHandle batchHandle, const UIBatchSlot& slot, uint32_t quad,
+                                                       const Util::Math::Rect& rect, const Util::Color& startColor,
+                                                       const Util::Color& endColor, bool vertical, int32_t zIndex)
+{
+	UIBatch* batch = ResolveBatch(batchHandle, "DrawGradientRect");
+	if (!batch || !ValidateSlotCapacity(*batch, slot, quad + 1, "DrawGradientRect"))
+	{
+		return;
+	}
+
+	const uint32_t quadIndex         = slot.vertexOffset / 4 + quad;
+	batch->quadTextures[quadIndex]   = m_whiteTexture;
+	batch->quadIsCoverage[quadIndex] = 0;
+	batch->quadZIndex[quadIndex]     = zIndex;
+	batch->quadLive[quadIndex]       = 1;
+	QuadVertex* vertices             = &batch->cpuVertices[quadIndex * 4];
+	const uint32_t start             = PackColor(startColor);
+	const uint32_t end               = PackColor(endColor);
+	FillQuadVertices(vertices, rect.x, rect.y, rect.width, rect.height, 0.0f, 0.0f, 1.0f, 1.0f, start);
+	// FillQuadVertices' corner order: top left, top right, bottom right, bottom left.
+	vertices[1].abgr = vertical ? start : end;
+	vertices[2].abgr = end;
+	vertices[3].abgr = vertical ? end : start;
+	batch->dirty     = true;
+}
+
 void Struktur::Renderer::UIRenderer::DrawRectOutline(UIBatchHandle batchHandle, const UIBatchSlot& slot,
                                                       const Util::Math::Rect& rect, float thickness,
                                                       const Util::Color& color, int32_t zIndex)

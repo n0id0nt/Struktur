@@ -31,6 +31,7 @@
 	#include "Engine/UI/UIBorder.h"
 	#include "Engine/UI/UIClip.h"
 	#include "Engine/UI/UIColor.h"
+	#include "Engine/UI/UIGradient.h"
 	#include "Engine/UI/UIElement.h"
 	#include "Engine/UI/UILabel.h"
 	#include "Engine/UI/UIManager.h"
@@ -506,6 +507,35 @@ void InspectorWindow::RenderUIElementProperties(GameContext& context, UI::UIElem
 			if (ImGui::DragFloat("Border Width", &borderWidth, 0.1f, 0.0f, 20.0f))
 			{
 				panel->SetBorderWidth(borderWidth);
+			}
+
+			ImGui::PopID();
+		}
+	}
+	else if (auto* gradient = dynamic_cast<UI::UIGradient*>(element))
+	{
+		if (ImGui::CollapsingHeader("Appearance"))
+		{
+			ImGui::PushID("Appearance");
+
+			bool vertical = gradient->IsVertical();
+			if (ImGui::Checkbox("Vertical", &vertical))
+			{
+				gradient->SetVertical(vertical);
+			}
+
+			std::vector<UI::GradientStop> stops = gradient->GetStops();
+			bool changed                        = false;
+			for (size_t i = 0; i < stops.size(); ++i)
+			{
+				ImGui::PushID(static_cast<int>(i));
+				changed |= ImGui::DragFloat("Position", &stops[i].position, 0.01f, 0.0f, 1.0f);
+				changed |= RenderColor("Color", stops[i].color);
+				ImGui::PopID();
+			}
+			if (changed)
+			{
+				gradient->SetStops(stops);
 			}
 
 			ImGui::PopID();
