@@ -5,6 +5,7 @@
 #include <glm/glm.hpp>
 
 #include "EditorWindow.h"
+#include "Engine/Input/Input.h"
 
 namespace Struktur::Debug
 {
@@ -31,6 +32,10 @@ public:
 	{
 		return m_viewportHovered;
 	}
+
+	// Where the game is on screen and which input may reach it: keys and pads while this window is focused, the mouse
+	// while it's over the game's picture. From the last Render().
+	Input::GameView GetGameView(GameContext& context) const;
 
 	// Get mouse position in game coordinates.
 	glm::vec2 GetGameMousePosition(GameContext& context) const;
@@ -61,6 +66,8 @@ private:
 	bgfx::FrameBufferHandle m_frameBuffer = BGFX_INVALID_HANDLE;
 	bool m_viewportFocused;
 	bool m_viewportHovered;
+	// The mouse is over the game's picture itself - not the bars beside it, the title or the size buttons.
+	bool m_imageHovered = false;
 	ImVec2 m_viewportPos;
 	ImVec2 m_viewportSize;
 

@@ -134,7 +134,8 @@ void Input::Update()
 	const bool* keyboardState = ::SDL_GetKeyboardState(&numKeys);
 	for (int i = 0; i < (int)m_currKeyboardState.size() && i < numKeys; ++i)
 	{
-		m_currKeyboardState[i] = keyboardState[i];
+		m_ignoredKeys[i]       = keyboardState[i] && (!m_view.keysAllowed || m_ignoredKeys[i]);
+		m_currKeyboardState[i] = keyboardState[i] && !m_ignoredKeys[i] && m_view.keysAllowed;
 	}
 
 	// Same rotation for gamepad buttons, so IsControllerButtonJustPressed/Released can edge-detect too.
@@ -150,7 +151,16 @@ void Input::Update()
 	for (SDL_GamepadButton button : kAllButtons)
 	{
 		m_prevControllerButtons[button] = m_currControllerButtons[button];
-		m_currControllerButtons[button] = IsControllerButtonDown(button);
+		const bool held                    = m_sdlGamepad && ::SDL_GetGamepadButton(m_sdlGamepad, button);
+		m_ignoredControllerButtons[button] = held && (!m_view.keysAllowed || m_ignoredControllerButtons[button]);
+		m_currControllerButtons[button]    = IsControllerButtonDown(button);
+	}
+	if (!m_view.keysAllowed)
+	{
+		// No release edges: most actions fire on release, so losing focus must not look like letting go.
+		m_prevKeyboardState.fill(false);
+		m_prevControllerButtons.clear();
+		m_typedText.clear();
 	}
 
 	// Pointer - mouse position/buttons are polled here (SDL3's SDL_GetMouseState is a live global query, same
@@ -169,11 +179,33 @@ void Input::Update()
 		m_currPointerButtons[(size_t)PointerButton::Middle]    = (buttons & SDL_BUTTON_MMASK) != 0;
 	}
 
+	for (size_t button = 0; button < m_currPointerButtons.size(); ++button)
+	{
+		const bool held                 = m_currPointerButtons[button];
+		m_ignoredPointerButtons[button] = held && (!m_view.pointerAllowed || m_ignoredPointerButtons[button]);
+		if (m_ignoredPointerButtons[button])
+		{
+			m_currPointerButtons[button] = false;
+		}
+	}
+	if (!m_view.pointerAllowed)
+	{
+		m_prevPointerButtons.fill(false);
+	}
+	m_pointerMoved = m_view.pointerAllowed && m_pointerSeen && m_pointerPosition != m_lastGamePointer;
+	if (m_view.pointerAllowed)
+	{
+		m_lastGamePointer = m_pointerPosition;
+		m_pointerSeen     = true;
+	}
+
 	// Raw stick/trigger positions (no deadzone - the hint threshold is far past any deadzone anyway).
 	m_prevAxes = m_currAxes;
 	for (int axis = 0; axis < SDL_GAMEPAD_AXIS_COUNT; ++axis)
 	{
-		m_currAxes[axis] = m_sdlGamepad ? ::SDL_GetGamepadAxis(m_sdlGamepad, (SDL_GamepadAxis)axis) / 32767.0f : 0.0f;
+		m_currAxes[axis] = m_sdlGamepad && m_view.keysAllowed
+		                       ? ::SDL_GetGamepadAxis(m_sdlGamepad, (SDL_GamepadAxis)axis) / 32767.0f
+		                       : 0.0f;
 	}
 
 	TrackDeviceAndLastUsed();
@@ -272,14 +304,14 @@ void Input::TrackDeviceAndLastUsed()
 	{
 		keyboardMouseUsed = m_currPointerButtons[button] && !m_prevPointerButtons[button];
 	}
-	if (!keyboardMouseUsed)
+	if (!keyboardMouseUsed && m_view.pointerAllowed)
 	{
 		glm::vec2 travel  = m_pointerPosition - m_prevPointerPosition;
 		keyboardMouseUsed = std::abs(travel.x) + std::abs(travel.y) > kHintPointerTravel;
 	}
 
 	bool gamepadUsed = false;
-	if (m_sdlGamepad)
+	if (m_sdlGamepad && m_view.keysAllowed)
 	{
 		for (const auto& [button, down] : m_currControllerButtons)
 		{
@@ -805,7 +837,8 @@ bool Input::IsKeyJustReleased(SDL_Scancode key)
 
 bool Input::IsControllerButtonDown(SDL_GamepadButton button)
 {
-	return m_sdlGamepad && ::SDL_GetGamepadButton(m_sdlGamepad, button);
+	return m_view.keysAllowed && m_sdlGamepad && button >= 0 && button < SDL_GAMEPAD_BUTTON_COUNT &&
+	       !m_ignoredControllerButtons[button] && ::SDL_GetGamepadButton(m_sdlGamepad, button);
 }
 
 bool Input::IsControllerButtonJustPressed(SDL_GamepadButton button)
@@ -824,6 +857,19 @@ bool Input::WasControllerButtonDownLastFrame(SDL_GamepadButton button)
 {
 	auto it = m_prevControllerButtons.find(button);
 	return it != m_prevControllerButtons.end() && it->second;
+}
+
+glm::vec2 Input::GetPointerPosition() const
+{
+	if (!m_view.pointerAllowed)
+	{
+		return glm::vec2(-1.0f, -1.0f);
+	}
+	if (m_view.size.x <= 0.0f || m_view.size.y <= 0.0f)
+	{
+		return m_pointerPosition;
+	}
+	return (m_pointerPosition - m_view.origin) * m_view.gameSize / m_view.size;
 }
 
 bool Input::IsPointerButtonDown(PointerButton button)
@@ -849,7 +895,7 @@ void Input::HandleEvent(const SDL_Event& event)
 	switch (event.type)
 	{
 		case SDL_EVENT_TEXT_INPUT:
-			if (m_textInputActive && event.text.text != nullptr)
+			if (m_textInputActive && m_view.keysAllowed && event.text.text != nullptr)
 			{
 				m_typedText += event.text.text;
 			}
@@ -887,7 +933,7 @@ void Input::HandleEvent(const SDL_Event& event)
 
 float Input::GetControllerAxisValue(SDL_GamepadAxis code)
 {
-	if (!m_sdlGamepad)
+	if (!m_sdlGamepad || !m_view.keysAllowed)
 	{
 		return 0.0f;
 	}

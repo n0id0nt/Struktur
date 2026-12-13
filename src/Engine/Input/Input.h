@@ -87,6 +87,17 @@ struct InputSource
 	}
 };
 
+// Where the game is shown in the window, and which input may reach it. Standalone that's the whole window with
+// everything allowed; in the editor it's the Game Viewport's picture (see App::BeginFrame).
+struct GameView
+{
+	glm::vec2 origin{0.0f, 0.0f};    // top-left of the game's picture, in window pixels
+	glm::vec2 size{0.0f, 0.0f};      // size of the game's picture, in window pixels
+	glm::vec2 gameSize{0.0f, 0.0f};  // the game's own resolution, in game pixels
+	bool keysAllowed    = true;      // keyboard and gamepad
+	bool pointerAllowed = true;      // mouse and touch
+};
+
 class Input
 {
 public:
@@ -203,6 +214,13 @@ public:
 	}
 #endif
 
+	// Set once per frame, before Update(). Input that isn't allowed reads as nothing held, with no release edge (so
+	// losing it never fires an action), and whatever is held when it comes back is ignored until it's let go.
+	void SetGameView(const GameView& view)
+	{
+		m_view = view;
+	}
+
 	void LoadInputBindings(const std::string& file);
 	void Clear();
 
@@ -225,9 +243,13 @@ public:
 	// gamepad) and touch-finger events (received via HandleEvent(), since SDL3 only reports touch through the
 	// event stream, not a pollable global state function the way mouse position/buttons are) - whichever moved
 	// most recently wins, so this is one coordinate regardless of source.
-	glm::vec2 GetPointerPosition() const
+	// The position is in game pixels (the space UI is laid out in), and off the game (-1, -1) while the pointer isn't
+	// allowed - see SetGameView.
+	glm::vec2 GetPointerPosition() const;
+	// Whether the mouse or a touch moved over the game this frame.
+	bool HasPointerMoved() const
 	{
-		return m_pointerPosition;
+		return m_pointerMoved;
 	}
 	bool IsPointerButtonDown(PointerButton button);
 	bool IsPointerButtonJustPressed(PointerButton button);
@@ -248,8 +270,8 @@ public:
 	// Characters typed since the last call, as UTF-8.
 	std::string TakeTypedText();
 
-	// SDL3 reports touch finger positions normalized to the window (0-1), but GetPointerPosition() needs to
-	// return the same window-relative pixel space SDL_GetMouseState already uses for the mouse - this is the
+	// SDL3 reports touch finger positions normalized to the window (0-1), but they need to be in the same
+	// window-relative pixel space SDL_GetMouseState already uses for the mouse - this is the
 	// one piece of window info Input needs to do that conversion. A plain width/height setter (not a stored
 	// Platform::Window& reference) keeps Input decoupled from Window the same way it already is for everything
 	// else (keyboard/gamepad are read via bare global SDL calls, no window handle needed there either). Call
@@ -388,6 +410,11 @@ private:
 	// SDL_GetKeyboardState() is a live array with no history.
 	std::array<bool, SDL_SCANCODE_COUNT> m_currKeyboardState{};
 	std::array<bool, SDL_SCANCODE_COUNT> m_prevKeyboardState{};
+	// Keys, pad buttons and pointer buttons that went down while they weren't allowed - ignored until let go.
+	std::array<bool, SDL_SCANCODE_COUNT> m_ignoredKeys{};
+	std::array<bool, SDL_GAMEPAD_BUTTON_COUNT> m_ignoredControllerButtons{};
+	std::array<bool, (size_t)PointerButton::Count> m_ignoredPointerButtons{};
+	GameView m_view;
 	std::unordered_map<SDL_GamepadButton, bool> m_currControllerButtons;
 	std::unordered_map<SDL_GamepadButton, bool> m_prevControllerButtons;
 	bool WasControllerButtonDownLastFrame(SDL_GamepadButton button);
@@ -440,6 +467,10 @@ private:
 	std::array<float, SDL_GAMEPAD_AXIS_COUNT> m_currAxes{};
 	std::array<float, SDL_GAMEPAD_AXIS_COUNT> m_prevAxes{};
 	glm::vec2 m_prevPointerPosition{0.0f, 0.0f};
+	// Movement is measured from where the pointer last was over the game, so coming back into it counts.
+	glm::vec2 m_lastGamePointer{0.0f, 0.0f};
+	bool m_pointerMoved = false;
+	bool m_pointerSeen  = false;
 
 	void AddDisplaySource(const std::string& input, InputSource source);
 	void SetActiveDevice(InputDevice device);

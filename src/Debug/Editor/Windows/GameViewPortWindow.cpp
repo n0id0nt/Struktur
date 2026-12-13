@@ -67,6 +67,9 @@ void GameViewportWindow::Render(GameContext& context)
 {
 	if (!m_isVisible)
 	{
+		m_viewportFocused = false;
+		m_viewportHovered = false;
+		m_imageHovered    = false;
 		return;
 	}
 
@@ -121,6 +124,10 @@ void GameViewportWindow::Render(GameContext& context)
 #endif
 
 	RenderSizeControls(context);
+
+	ImVec2 imageMax(m_viewportPos.x + m_viewportSize.x, m_viewportPos.y + m_viewportSize.y);
+	m_imageHovered =
+	    m_viewportHovered && ImGui::IsMouseHoveringRect(m_viewportPos, imageMax) && !ImGui::IsAnyItemHovered();
 
 	ImGui::End();
 	ImGui::PopStyleVar();
@@ -191,6 +198,19 @@ void GameViewportWindow::Shutdown(GameContext& context)
 		bgfx::destroy(m_frameBuffer);
 		m_frameBuffer = BGFX_INVALID_HANDLE;
 	}
+}
+
+Input::GameView GameViewportWindow::GetGameView(GameContext& context) const
+{
+	Core::GameData& gameData = context.GetGameData();
+
+	Input::GameView view;
+	view.origin         = glm::vec2(m_viewportPos.x, m_viewportPos.y);
+	view.size           = glm::vec2(m_viewportSize.x, m_viewportSize.y);
+	view.gameSize       = glm::vec2((float)gameData.gameWidth, (float)gameData.gameHeight);
+	view.keysAllowed    = m_isOpen && m_viewportFocused;
+	view.pointerAllowed = m_isOpen && m_imageHovered;
+	return view;
 }
 
 glm::vec2 GameViewportWindow::GetGameMousePosition(GameContext& context) const

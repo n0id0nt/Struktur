@@ -50,6 +50,7 @@
 	#include "Debug/Editor/EditorLayoutManager.h"
 	#include "Debug/Editor/EditorTheme.h"
 	#include "Debug/Editor/SaveFolders.h"
+	#include "Debug/Editor/Windows/GameViewportWindow.h"
 	#include "Engine/Renderer/ImGuiRenderer.h"
 #endif
 
@@ -223,6 +224,20 @@ void StartPhysics(GameContext& context)
 #endif
 }
 
+// Where Input should look for the game this frame - see Input::SetGameView.
+static Input::GameView CurrentGameView(GameContext& context)
+{
+#ifdef EDITOR
+	return context.GetEditor().GetGameViewport()->GetGameView(context);
+#else
+	const Core::GameData& gameData = context.GetGameData();
+	Input::GameView view;
+	view.size     = glm::vec2((float)context.GetWindow().GetWidth(), (float)context.GetWindow().GetHeight());
+	view.gameSize = glm::vec2((float)gameData.gameWidth, (float)gameData.gameHeight);
+	return view;
+#endif
+}
+
 void BeginFrame(GameContext& context)
 {
 	PROFILE_BEGIN_FRAME();
@@ -235,6 +250,7 @@ void BeginFrame(GameContext& context)
 	// harmless off-by-one-frame edge case, not worth guarding further).
 	context.GetInput().SetWindowSize(context.GetWindow().GetWidth(), context.GetWindow().GetHeight());
 	context.GetWindow().PollEvents();
+	context.GetInput().SetGameView(CurrentGameView(context));
 	context.GetInput().Update();
 	gameData.applicationWidth  = context.GetWindow().GetWidth();
 	gameData.applicationHeight = context.GetWindow().GetHeight();
