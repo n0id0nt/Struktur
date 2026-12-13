@@ -25,12 +25,15 @@ void main()
 	float edge      = smoothstep(u_uiEffect.z, 1.0, reach);
 	vec2 split      = fromCentre / max(length(fromCentre), 0.0001) * edge * u_uiEffect.x * u_viewTexel.xy;
 
-	// Each channel is shared between the two copies by how much of it each tint has, so where the copies agree the
-	// picture is unchanged, and at an edge one side shows the first tint and the other the second.
-	vec3 inner = texture2D(s_texColor, position - split).rgb;
-	vec3 outer = texture2D(s_texColor, position + split).rgb;
-	vec3 share = u_uiTintA.rgb / max(u_uiTintA.rgb + u_uiTintB.rgb, vec3_splat(0.0001));
-	vec3 color = mix(outer, inner, share);
+	// Where one copy is brighter than the other - an edge in the picture - the pixel takes that copy's tint, so one
+	// side of an edge shows the first tint and the other the second, exactly. Where the copies agree the picture is
+	// unchanged.
+	vec3 inner   = texture2D(s_texColor, position - split).rgb;
+	vec3 outer   = texture2D(s_texColor, position + split).rgb;
+	float differ = dot(inner - outer, vec3(0.299, 0.587, 0.114));
+	vec3 color   = (inner + outer) * 0.5;
+	color        = mix(color, u_uiTintA.rgb, clamp(differ * 1.8, 0.0, 1.0));
+	color        = mix(color, u_uiTintB.rgb, clamp(-differ * 1.8, 0.0, 1.0));
 
 	gl_FragColor = vec4(color, covered * u_uiShape.w * v_color0.a);
 }
