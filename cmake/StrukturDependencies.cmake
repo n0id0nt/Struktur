@@ -219,6 +219,7 @@ endif()
 struktur_add_shaders(CoreShaders DIRECTORY ${STRUKTUR_ENGINE_DIR}/shaders/core
     VARYING ${STRUKTUR_ENGINE_DIR}/shaders/varying.def.sc SHADERS sprite)
 struktur_add_shaders(UIShaders DIRECTORY ${STRUKTUR_ENGINE_DIR}/shaders/ui
-    VARYING ${STRUKTUR_ENGINE_DIR}/shaders/varying.def.sc SHADERS spriteCoverage richTextAnim uiShadow)
+    VARYING ${STRUKTUR_ENGINE_DIR}/shaders/varying.def.sc SHADERS spriteCoverage richTextAnim uiShadow uiBlit uiBlur
+    uiBackdrop)
 struktur_add_shaders(World2DShaders DIRECTORY ${STRUKTUR_ENGINE_DIR}/shaders/world2d
     VARYING ${STRUKTUR_ENGINE_DIR}/shaders/varying.def.sc SHADERS soulEffect)

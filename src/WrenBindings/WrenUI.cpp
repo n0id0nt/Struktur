@@ -10,6 +10,7 @@
 #include "Engine/Renderer/UIRenderer.h"
 #include "Engine/Scripting/WrenBindingRegistry.h"
 #include "Engine/Scripting/WrenCallback.h"
+#include "Engine/UI/UIBackdrop.h"
 #include "Engine/UI/UIBorder.h"
 #include "Engine/UI/UIClip.h"
 #include "Engine/UI/UIColor.h"
@@ -1074,6 +1075,92 @@ void wren_UIShadowSetShape(WrenVM* vm)
 }
 
 // ============================================================================
+// UIBACKDROP BINDINGS
+// ============================================================================
+
+void wren_UIBackdropAllocate(WrenVM* vm)
+{
+	wrenSetSlotNewForeign(vm, 0, 0, sizeof(WrenUIElement));
+}
+
+void wren_UIBackdropFinalize(void* data)
+{
+	WrenUIElement* uiElement = (WrenUIElement*)data;
+	uiElement->~WrenUIElement();
+}
+
+// UIBackdrop.new(_,_,_,_)
+void wren_UIBackdropNew(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+
+	WrenVec2* positionPixel      = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 1));
+	WrenVec2* positionPercentage = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 2));
+	WrenVec2* sizePixel          = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 3));
+	WrenVec2* sizePercentage     = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 4));
+	auto* backdrop = new Struktur::UI::UIBackdrop(positionPixel->value, positionPercentage->value, sizePixel->value,
+	                                              sizePercentage->value);
+	new (uiElement) WrenUIElement{backdrop};
+#ifdef DEBUG
+	char stackBuffer[4096];
+	uiElement->callstack = wrenTraceGetCallStackString(vm, stackBuffer, sizeof(stackBuffer));
+#endif
+}
+
+// UIBackdrop.setCornerRadius(radius)
+void wren_UIBackdropSetCornerRadius(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+	if (!uiElement->element)
+	{
+		DEBUG_ERROR("UIBackdrop.setCornerRadius: element is Null");
+		return;
+	}
+	const float radius = static_cast<float>(wrenGetSlotDouble(vm, 1));
+	static_cast<Struktur::UI::UIBackdrop*>(uiElement->element)->SetCornerRadius(radius);
+}
+
+// UIBackdrop.setLens(fringe, bend, calmRadius)
+void wren_UIBackdropSetLens(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+	if (!uiElement->element)
+	{
+		DEBUG_ERROR("UIBackdrop.setLens: element is Null");
+		return;
+	}
+	Struktur::Renderer::BackdropLens lens;
+	lens.fringe     = static_cast<float>(wrenGetSlotDouble(vm, 1));
+	lens.bend       = static_cast<float>(wrenGetSlotDouble(vm, 2));
+	lens.calmRadius = static_cast<float>(wrenGetSlotDouble(vm, 3));
+	static_cast<Struktur::UI::UIBackdrop*>(uiElement->element)->SetLens(lens);
+}
+
+// UIBackdrop.setFadeIn(seconds)
+void wren_UIBackdropSetFadeIn(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+	if (!uiElement->element)
+	{
+		DEBUG_ERROR("UIBackdrop.setFadeIn: element is Null");
+		return;
+	}
+	const float seconds = static_cast<float>(wrenGetSlotDouble(vm, 1));
+	static_cast<Struktur::UI::UIBackdrop*>(uiElement->element)->SetFadeIn(seconds);
+}
+
+// UIBackdrop.setLook(sigma, innerTint, outerTint) - static, shared by every backdrop.
+void wren_UIBackdropSetLook(WrenVM* vm)
+{
+	Struktur::GameContext* context = static_cast<Struktur::GameContext*>(wrenGetUserData(vm));
+	const float sigma              = static_cast<float>(wrenGetSlotDouble(vm, 1));
+	const WrenVec4* innerTint      = static_cast<WrenVec4*>(wrenGetSlotForeign(vm, 2));
+	const WrenVec4* outerTint      = static_cast<WrenVec4*>(wrenGetSlotForeign(vm, 3));
+	context->GetUIRenderer().SetBackdropLook(sigma, Struktur::Util::Color(innerTint->value),
+	                                         Struktur::Util::Color(outerTint->value));
+}
+
+// ============================================================================
 // UITEXTURE BINDINGS
 // ============================================================================
 
@@ -2106,6 +2193,21 @@ WREN_BINDING_MODULE(UI)
 	                  "Repeats the stops as a tile this many pixels long (0 = span the whole rect)");
 	WREN_CLASS_METHOD(registry, "ui", "UIGradient", "setScroll(_,_)", wren_UIGradientSetScroll,
 	                  "Slides a repeating gradient: pixels per second and starting offset");
+
+	// Register UIBackdrop foreign class - the blurred game picture (see UIBackdrop.h)
+	WREN_FOREIGN_CLASS(registry, "ui", "UIBackdrop", wren_UIBackdropAllocate, wren_UIBackdropFinalize,
+	                   "The game's picture blurred, inside a rounded box: frosted glass behind UI.");
+	WREN_CLASS_INHERITANCE(registry, "ui", "UIBackdrop", "UIElement");
+	WREN_CONSTRUCTOR(registry, "ui", "UIBackdrop", "new(_,_,_,_)", wren_UIBackdropNew,
+	                 "Creates a backdrop: position (pixels, percent), size (pixels, percent)");
+	WREN_CLASS_METHOD(registry, "ui", "UIBackdrop", "setCornerRadius(_)", wren_UIBackdropSetCornerRadius,
+	                  "Rounds the corners, in UI pixels");
+	WREN_CLASS_METHOD(registry, "ui", "UIBackdrop", "setLens(_,_,_)", wren_UIBackdropSetLens,
+	                  "Fringe width (UI pixels), bend (fraction) and calm radius (0 centre, 1 corner)");
+	WREN_CLASS_METHOD(registry, "ui", "UIBackdrop", "setFadeIn(_)", wren_UIBackdropSetFadeIn,
+	                  "Seconds to fade in, on unscaled time");
+	WREN_CLASS_STATIC(registry, "ui", "UIBackdrop", "setLook(_,_,_)", wren_UIBackdropSetLook,
+	                  "Blur sigma (UI pixels) and the two fringe colours (Vec4), for every backdrop");
 
 	// Register UIShadow foreign class - a soft-edged rounded box (see UIShadow.h)
 	WREN_FOREIGN_CLASS(registry, "ui", "UIShadow", wren_UIShadowAllocate, wren_UIShadowFinalize,

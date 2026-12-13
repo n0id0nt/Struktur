@@ -28,6 +28,7 @@
 #endif
 #ifdef STRUKTUR_UI
 	#include "Debug/Editor/Windows/UIHierarchyWindow.h"
+	#include "Engine/UI/UIBackdrop.h"
 	#include "Engine/UI/UIBorder.h"
 	#include "Engine/UI/UIClip.h"
 	#include "Engine/UI/UIColor.h"
@@ -508,6 +509,29 @@ void InspectorWindow::RenderUIElementProperties(GameContext& context, UI::UIElem
 			if (ImGui::DragFloat("Border Width", &borderWidth, 0.1f, 0.0f, 20.0f))
 			{
 				panel->SetBorderWidth(borderWidth);
+			}
+
+			ImGui::PopID();
+		}
+	}
+	else if (auto* backdrop = dynamic_cast<UI::UIBackdrop*>(element))
+	{
+		if (ImGui::CollapsingHeader("Appearance"))
+		{
+			ImGui::PushID("Appearance");
+
+			float cornerRadius = backdrop->GetCornerRadius();
+			if (ImGui::DragFloat("Corner Radius", &cornerRadius, 0.5f, 0.0f, 500.0f))
+			{
+				backdrop->SetCornerRadius(cornerRadius);
+			}
+			Renderer::BackdropLens lens = backdrop->GetLens();
+			bool lensChanged            = ImGui::DragFloat("Fringe", &lens.fringe, 0.25f, 0.0f, 100.0f);
+			lensChanged |= ImGui::DragFloat("Bend", &lens.bend, 0.002f, 0.0f, 0.5f);
+			lensChanged |= ImGui::DragFloat("Calm Radius", &lens.calmRadius, 0.01f, 0.0f, 0.95f);
+			if (lensChanged)
+			{
+				backdrop->SetLens(lens);
 			}
 
 			ImGui::PopID();

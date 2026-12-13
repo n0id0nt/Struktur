@@ -22,6 +22,7 @@ public:
 	enum class ViewTarget
 	{
 		Game,    // the game's render target (redirected into the editor's Game Viewport), at its size
+		Overlay,  // the same target, but never the scene capture: what is drawn over the game's picture
 		Window,  // straight to the window, at its size
 		Own      // the caller sets the framebuffer and rect itself
 	};
@@ -72,9 +73,15 @@ public:
 	// Re-applies the last framebuffer passed to SetWorldRenderTarget (no-op if none was ever set).
 	void RestoreWorldRenderTarget();
 
-	// Where the game's views currently render: the redirect framebuffer (editor game viewport) or the backbuffer
-	// (invalid handle), and its size.
+	// Where the game's views currently render: the scene capture while there is one, else the final target. The
+	// size is the same for both.
 	bgfx::FrameBufferHandle GetWorldTarget(uint16_t& width, uint16_t& height) const;
+	// Where the picture ends up: the redirect framebuffer (editor game viewport) or the backbuffer (invalid
+	// handle), and its size.
+	bgfx::FrameBufferHandle GetFinalTarget(uint16_t& width, uint16_t& height) const;
+	// Sends the Game views into `frameBuffer` (the size of the final target) so the picture can be read before the
+	// UI is drawn over it; whoever does this also copies it to the final target. Invalid: stop.
+	void SetSceneCapture(bgfx::FrameBufferHandle frameBuffer);
 
 	// Clears the world view and marks the start of a frame's draw submissions.
 	void BeginFrame();
@@ -106,6 +113,7 @@ private:
 	bgfx::FrameBufferHandle m_worldFrameBuffer = BGFX_INVALID_HANDLE;
 	uint16_t m_worldFrameBufferWidth           = 0;
 	uint16_t m_worldFrameBufferHeight          = 0;
+	bgfx::FrameBufferHandle m_sceneCapture     = BGFX_INVALID_HANDLE;
 	// Tracks whether the game's views are currently pointed at m_worldFrameBuffer (true) or the backbuffer
 	// (false - either no redirect was ever set, or ResetWorldRenderTarget bypassed it). Resize() needs this to
 	// know which one to reapply after bgfx::reset(), which unconditionally clears every view's frame buffer

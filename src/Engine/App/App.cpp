@@ -105,7 +105,7 @@ void OpenEditor(GameContext& context, AddViewsFunction addGameViews)
 	}
 	debugViews.world = graphicsDevice.AddView(Renderer::GraphicsDevice::ViewTarget::Game);
 	context.GetUIRenderer().Initialise(graphicsDevice);
-	debugViews.screen = graphicsDevice.AddView(Renderer::GraphicsDevice::ViewTarget::Game);
+	debugViews.screen = graphicsDevice.AddView(Renderer::GraphicsDevice::ViewTarget::Overlay);
 
 	ImGui::CreateContext();
 	ImGuiIO& io = ImGui::GetIO();

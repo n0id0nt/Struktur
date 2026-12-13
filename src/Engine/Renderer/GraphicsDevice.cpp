@@ -91,7 +91,7 @@ bgfx::ViewId Struktur::Renderer::GraphicsDevice::AddView(ViewTarget target, bool
 	{
 		bgfx::setViewMode(id, bgfx::ViewMode::Sequential);
 	}
-	if (target == ViewTarget::Game && m_worldRenderTargetActive)
+	if ((target == ViewTarget::Game || target == ViewTarget::Overlay) && m_worldRenderTargetActive)
 	{
 		RestoreWorldRenderTarget();
 	}
@@ -107,9 +107,10 @@ void Struktur::Renderer::GraphicsDevice::BindGameViews(bgfx::FrameBufferHandle f
 {
 	for (const View& view : m_views)
 	{
-		if (view.target == ViewTarget::Game)
+		if (view.target == ViewTarget::Game || view.target == ViewTarget::Overlay)
 		{
-			bgfx::setViewFrameBuffer(view.id, frameBuffer);
+			const bool captured = view.target == ViewTarget::Game && bgfx::isValid(m_sceneCapture);
+			bgfx::setViewFrameBuffer(view.id, captured ? m_sceneCapture : frameBuffer);
 			bgfx::setViewRect(view.id, 0, 0, width, height);
 		}
 	}
@@ -178,6 +179,21 @@ void Struktur::Renderer::GraphicsDevice::RestoreWorldRenderTarget()
 
 bgfx::FrameBufferHandle Struktur::Renderer::GraphicsDevice::GetWorldTarget(uint16_t& width, uint16_t& height) const
 {
+	const bgfx::FrameBufferHandle finalTarget = GetFinalTarget(width, height);
+	return bgfx::isValid(m_sceneCapture) ? m_sceneCapture : finalTarget;
+}
+
+void Struktur::Renderer::GraphicsDevice::SetSceneCapture(bgfx::FrameBufferHandle frameBuffer)
+{
+	m_sceneCapture                            = frameBuffer;
+	uint16_t width                            = 0;
+	uint16_t height                           = 0;
+	const bgfx::FrameBufferHandle finalTarget = GetFinalTarget(width, height);
+	BindGameViews(finalTarget, width, height);
+}
+
+bgfx::FrameBufferHandle Struktur::Renderer::GraphicsDevice::GetFinalTarget(uint16_t& width, uint16_t& height) const
+{
 	if (m_worldRenderTargetActive && bgfx::isValid(m_worldFrameBuffer))
 	{
 		width  = m_worldFrameBufferWidth;
@@ -194,7 +210,7 @@ void Struktur::Renderer::GraphicsDevice::BeginFrame()
 	// Ensures every view gets cleared/participates in the frame even when nothing is submitted to it.
 	for (const View& view : m_views)
 	{
-		if (view.target == ViewTarget::Game)
+		if (view.target == ViewTarget::Game || view.target == ViewTarget::Overlay)
 		{
 			bgfx::touch(view.id);
 		}

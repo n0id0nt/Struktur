@@ -10,6 +10,7 @@
 #include "Engine/Renderer/AnimQuadVertex.h"
 #include "Engine/Renderer/QuadVertex.h"
 #include "Engine/Renderer/RenderTypes.h"
+#include "Engine/Renderer/UIBackdropBlur.h"
 #include "Engine/Renderer/UIBatchTypes.h"
 #include "Engine/Text/Font.h"
 #include "Engine/Util/Color.h"
@@ -46,7 +47,16 @@ enum class UIQuadKind : uint8_t
 {
 	TEXTURE,   // an RGBA texture times the vertex colour (fs_sprite.sc)
 	COVERAGE,  // a single-channel coverage atlas, i.e. font glyphs (fs_spriteCoverage.sc)
-	SOFT_RECT  // a soft-edged rounded box worked out in the shader (fs_uiShadow.sc), shaped by quadShapes
+	SOFT_RECT,  // a soft-edged rounded box worked out in the shader (fs_uiShadow.sc), shaped by quadShapes
+	BACKDROP    // the blurred game picture in a rounded box (fs_uiBackdrop.sc), shaped by quadShapes/quadEffects
+};
+
+// The lens look a backdrop can add to the blurred picture (see fs_uiBackdrop.sc).
+struct BackdropLens
+{
+	float fringe     = 0.0f;  // how far apart the two tinted copies are at the screen's edge, in UI pixels
+	float bend       = 0.0f;  // how much the picture bends towards the edges, as a fraction
+	float calmRadius = 0.3f;  // no fringe inside this distance from the middle (0 centre, 1 corner)
 };
 
 // One contiguous same-texture span within a batch's sortedQuadOrder (see UIBatch::runs) - start is implicit
@@ -56,10 +66,11 @@ struct UIBatchRun
 {
 	uint32_t endQuad;
 	bgfx::TextureHandle texture;
-	// Which shader draws the run, and that shader's shape (only SOFT_RECT has one). A run ends where any of the
-	// texture, kind or shape changes.
+	// Which shader draws the run, and that shader's shape and effect numbers (only SOFT_RECT and BACKDROP have
+	// them). A run ends where any of these or the texture changes.
 	UIQuadKind kind;
 	glm::vec4 shape;
+	glm::vec4 effect;
 };
 
 // A run of quads inside a batch that no slot owns any more (see UIRenderer::ReleaseSlot) - reused first-fit by
@@ -90,6 +101,7 @@ struct UIBatch
 	// width, half height, corner radius and sigma (see UIBatchRun and Flush()'s run-building loop).
 	std::vector<UIQuadKind> quadKinds;
 	std::vector<glm::vec4> quadShapes;
+	std::vector<glm::vec4> quadEffects;  // BACKDROP quads only, see UIRenderer::DrawBackdropRect
 	// One entry per quad, parallel to quadTextures - the z-index of whichever element wrote that quad (see
 	// DrawRect/DrawRectOutline/DrawTexturedRect/DrawText). Used only to order quads sharing this one batch
 	// against each other (see sortedQuadOrder below); ordering BETWEEN batches is drawOrder's job, not this.
@@ -286,6 +298,19 @@ public:
 	// (see UI::UIShadow). The quad reaches 3 sigma past the box, where the edge has faded out.
 	void DrawSoftRect(UIBatchHandle batch, const UIBatchSlot& slot, const Util::Math::Rect& box, float cornerRadius,
 	                  float sigma, const Util::Color& color, int32_t zIndex);
+	// Writes one quad showing the blurred game picture behind it, cut to `box` with rounded corners (see
+	// UI::UIBackdrop). It draws nothing until there is a blurred picture, so call RequestBackdrop every frame it
+	// should show. `opacity` fades the whole quad.
+	void DrawBackdropRect(UIBatchHandle batch, const UIBatchSlot& slot, const Util::Math::Rect& box, float cornerRadius,
+	                      float opacity, const BackdropLens& lens, int32_t zIndex);
+	// Asks for the blurred picture this frame (see UIBackdropBlur).
+	void RequestBackdrop()
+	{
+		m_backdropRequested = true;
+	}
+	// The blur's softness (a Gaussian's standard deviation, in UI pixels) and the two fringe colours, shared by
+	// every backdrop.
+	void SetBackdropLook(float sigma, const Util::Color& innerTint, const Util::Color& outerTint);
 	// Writes 4 quads (top/bottom/left/right bars) - slot must have quadCapacity >= 4.
 	void DrawRectOutline(UIBatchHandle batch, const UIBatchSlot& slot, const Util::Math::Rect& rect, float thickness,
 	                     const Util::Color& color, int32_t zIndex);
@@ -397,6 +422,18 @@ private:
 	bgfx::TextureHandle m_whiteTexture    = BGFX_INVALID_HANDLE;
 	bgfx::UniformHandle m_texColorSampler = BGFX_INVALID_HANDLE;
 	bgfx::UniformHandle m_shapeUniform    = BGFX_INVALID_HANDLE;
+	bgfx::UniformHandle m_effectUniform   = BGFX_INVALID_HANDLE;
+	bgfx::UniformHandle m_tintAUniform    = BGFX_INVALID_HANDLE;
+	bgfx::UniformHandle m_tintBUniform    = BGFX_INVALID_HANDLE;
+
+	GraphicsDevice* m_device = nullptr;
+	UIBackdropBlur m_backdropBlur;
+	bgfx::TextureHandle m_backdropTexture = BGFX_INVALID_HANDLE;  // this frame's blurred picture, if any
+	bool m_backdropRequested              = false;
+	float m_backdropSigma                 = 9.0f;
+	float m_backdropReferenceHeight       = 720.0f;  // the UI's height, which the sigma is measured against
+	glm::vec4 m_backdropTintA{0.0f, 0.76f, 0.66f, 1.0f};
+	glm::vec4 m_backdropTintB{0.48f, 0.36f, 1.0f, 1.0f};
 
 	// Initial bgfx dynamic buffer size for a freshly created batch, in quads - grown as needed by
 	// AllocateOrResizeSlot (see BGFX_BUFFER_ALLOW_RESIZE on the buffers CreateBatch creates).

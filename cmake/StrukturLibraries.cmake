@@ -104,6 +104,7 @@ function(struktur_add_libraries prefix)
         Engine/Renderer/GraphicsDevice.h Engine/Renderer/GraphicsDevice.cpp
         Engine/Renderer/EmbeddedShaders.h Engine/Renderer/EmbeddedShaders.cpp
         Engine/Renderer/QuadVertex.h
+        Engine/Renderer/UIBackdropBlur.h Engine/Renderer/UIBackdropBlur.cpp
         Engine/Input/Input.h Engine/Input/Input.cpp
         Engine/Input/InputConfigLoader.h Engine/Input/InputConfigLoader.cpp
         Engine/Input/InputMaps.h Engine/Input/InputMaps.cpp
@@ -211,6 +212,7 @@ function(struktur_add_libraries prefix)
             Engine/UI/UIColor.h Engine/UI/UIColor.cpp
             Engine/UI/UIGradient.h Engine/UI/UIGradient.cpp
         Engine/UI/UIShadow.h Engine/UI/UIShadow.cpp
+        Engine/UI/UIBackdrop.h Engine/UI/UIBackdrop.cpp
             Engine/UI/UIGraph.h Engine/UI/UIGraph.cpp
             Engine/UI/UITexture.h Engine/UI/UITexture.cpp
             Engine/UI/InputGlyphs.h Engine/UI/InputGlyphs.cpp
