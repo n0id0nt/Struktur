@@ -41,6 +41,14 @@ struct NineSliceBorder
 	float scale = 1.0f;
 };
 
+// How a UI quad is shaded.
+enum class UIQuadKind : uint8_t
+{
+	TEXTURE,   // an RGBA texture times the vertex colour (fs_sprite.sc)
+	COVERAGE,  // a single-channel coverage atlas, i.e. font glyphs (fs_spriteCoverage.sc)
+	SOFT_RECT  // a soft-edged rounded box worked out in the shader (fs_uiShadow.sc), shaped by quadShapes
+};
+
 // One contiguous same-texture span within a batch's sortedQuadOrder (see UIBatch::runs) - start is implicit
 // (0 for the first run, otherwise the previous run's own endQuad), since runs are always contiguous and
 // gap-free by construction.
@@ -48,12 +56,10 @@ struct UIBatchRun
 {
 	uint32_t endQuad;
 	bgfx::TextureHandle texture;
-	// Whether this run's texture is a single-channel coverage atlas (font glyphs, see UIBatch::quadIsCoverage)
-	// rather than a normal RGBA texture (backgrounds, borders, icons) - selects fs_spriteCoverage.sc instead of
-	// fs_sprite.sc in Flush()'s submit loop. Safe to read off just the run's first quad: run-splitting already
-	// groups strictly by texture identity, and a given bgfx texture handle is always either the font atlas or
-	// not, so coverage-ness never changes mid-run.
-	bool isCoverage;
+	// Which shader draws the run, and that shader's shape (only SOFT_RECT has one). A run ends where any of the
+	// texture, kind or shape changes.
+	UIQuadKind kind;
+	glm::vec4 shape;
 };
 
 // A run of quads inside a batch that no slot owns any more (see UIRenderer::ReleaseSlot) - reused first-fit by
@@ -80,12 +86,10 @@ struct UIBatch
 	// offset+count, not a fresh buffer per run. This is what lets differently-textured widgets (e.g. a panel's
 	// solid-color background next to a label's font atlas) safely share one batch/vertex cache.
 	std::vector<bgfx::TextureHandle> quadTextures;
-	// One entry per quad, parallel to quadTextures - true if that quad samples a single-channel coverage atlas
-	// (currently only DrawText's font atlas) and should be drawn with fs_spriteCoverage.sc instead of
-	// fs_sprite.sc (see UIBatchRun::isCoverage and Flush()). Kept per-quad rather than per-texture-handle
-	// because runs are already split by texture identity, so folding this into that same run-detection pass is
-	// free - see Flush()'s run-building loop.
-	std::vector<uint8_t> quadIsCoverage;
+	// One entry per quad, parallel to quadTextures - which shader draws it, and for a SOFT_RECT quad its half
+	// width, half height, corner radius and sigma (see UIBatchRun and Flush()'s run-building loop).
+	std::vector<UIQuadKind> quadKinds;
+	std::vector<glm::vec4> quadShapes;
 	// One entry per quad, parallel to quadTextures - the z-index of whichever element wrote that quad (see
 	// DrawRect/DrawRectOutline/DrawTexturedRect/DrawText). Used only to order quads sharing this one batch
 	// against each other (see sortedQuadOrder below); ordering BETWEEN batches is drawOrder's job, not this.
@@ -278,6 +282,10 @@ public:
 	// to bottom when vertical (see UI::UIGradient).
 	void DrawGradientRect(UIBatchHandle batch, const UIBatchSlot& slot, uint32_t quad, const Util::Math::Rect& rect,
 	                      const Util::Color& startColor, const Util::Color& endColor, bool vertical, int32_t zIndex);
+	// Writes one quad: `box` with rounded corners and a Gaussian-soft edge of standard deviation `sigma` pixels
+	// (see UI::UIShadow). The quad reaches 3 sigma past the box, where the edge has faded out.
+	void DrawSoftRect(UIBatchHandle batch, const UIBatchSlot& slot, const Util::Math::Rect& box, float cornerRadius,
+	                  float sigma, const Util::Color& color, int32_t zIndex);
 	// Writes 4 quads (top/bottom/left/right bars) - slot must have quadCapacity >= 4.
 	void DrawRectOutline(UIBatchHandle batch, const UIBatchSlot& slot, const Util::Math::Rect& rect, float thickness,
 	                     const Util::Color& color, int32_t zIndex);
@@ -388,6 +396,7 @@ private:
 	bgfx::ViewId m_viewId                 = 0;
 	bgfx::TextureHandle m_whiteTexture    = BGFX_INVALID_HANDLE;
 	bgfx::UniformHandle m_texColorSampler = BGFX_INVALID_HANDLE;
+	bgfx::UniformHandle m_shapeUniform    = BGFX_INVALID_HANDLE;
 
 	// Initial bgfx dynamic buffer size for a freshly created batch, in quads - grown as needed by
 	// AllocateOrResizeSlot (see BGFX_BUFFER_ALLOW_RESIZE on the buffers CreateBatch creates).

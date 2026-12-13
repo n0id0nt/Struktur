@@ -20,6 +20,7 @@
 #include "Engine/UI/UIPanel.h"
 #include "Engine/UI/UIRichLabel.h"
 #include "Engine/UI/UIScroll.h"
+#include "Engine/UI/UIShadow.h"
 #include "Engine/UI/UITexture.h"
 #include "WrenMath.h"
 #include "WrenResourceManager.h"
@@ -1010,6 +1011,66 @@ void wren_UIGradientSetScroll(WrenVM* vm)
 	const float speed  = static_cast<float>(wrenGetSlotDouble(vm, 1));
 	const float offset = static_cast<float>(wrenGetSlotDouble(vm, 2));
 	static_cast<Struktur::UI::UIGradient*>(uiElement->element)->SetScroll(speed, offset);
+}
+
+// ============================================================================
+// UISHADOW BINDINGS
+// ============================================================================
+
+void wren_UIShadowAllocate(WrenVM* vm)
+{
+	wrenSetSlotNewForeign(vm, 0, 0, sizeof(WrenUIElement));
+}
+
+void wren_UIShadowFinalize(void* data)
+{
+	WrenUIElement* uiElement = (WrenUIElement*)data;
+	uiElement->~WrenUIElement();
+}
+
+// UIShadow.new(_,_,_,_)
+void wren_UIShadowNew(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+
+	WrenVec2* positionPixel      = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 1));
+	WrenVec2* positionPercentage = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 2));
+	WrenVec2* sizePixel          = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 3));
+	WrenVec2* sizePercentage     = static_cast<WrenVec2*>(wrenGetSlotForeign(vm, 4));
+	auto* shadow = new Struktur::UI::UIShadow(positionPixel->value, positionPercentage->value, sizePixel->value,
+	                                          sizePercentage->value);
+	new (uiElement) WrenUIElement{shadow};
+#ifdef DEBUG
+	char stackBuffer[4096];
+	uiElement->callstack = wrenTraceGetCallStackString(vm, stackBuffer, sizeof(stackBuffer));
+#endif
+}
+
+// UIShadow.setColor(color) - a Vec4 of 0..255 channels.
+void wren_UIShadowSetColor(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+	if (!uiElement->element)
+	{
+		DEBUG_ERROR("UIShadow.setColor: element is Null");
+		return;
+	}
+	const WrenVec4* color = static_cast<WrenVec4*>(wrenGetSlotForeign(vm, 1));
+	static_cast<Struktur::UI::UIShadow*>(uiElement->element)->SetColor(Struktur::Util::Color(color->value));
+}
+
+// UIShadow.setShape(cornerRadius, sigma)
+void wren_UIShadowSetShape(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+	if (!uiElement->element)
+	{
+		DEBUG_ERROR("UIShadow.setShape: element is Null");
+		return;
+	}
+	const float cornerRadius = static_cast<float>(wrenGetSlotDouble(vm, 1));
+	const float sigma        = static_cast<float>(wrenGetSlotDouble(vm, 2));
+	static_cast<Struktur::UI::UIShadow*>(uiElement->element)->SetShape(cornerRadius, sigma);
 }
 
 // ============================================================================
@@ -2045,6 +2106,16 @@ WREN_BINDING_MODULE(UI)
 	                  "Repeats the stops as a tile this many pixels long (0 = span the whole rect)");
 	WREN_CLASS_METHOD(registry, "ui", "UIGradient", "setScroll(_,_)", wren_UIGradientSetScroll,
 	                  "Slides a repeating gradient: pixels per second and starting offset");
+
+	// Register UIShadow foreign class - a soft-edged rounded box (see UIShadow.h)
+	WREN_FOREIGN_CLASS(registry, "ui", "UIShadow", wren_UIShadowAllocate, wren_UIShadowFinalize,
+	                   "A rounded box with a Gaussian-soft edge, for drop shadows and glows.");
+	WREN_CLASS_INHERITANCE(registry, "ui", "UIShadow", "UIElement");
+	WREN_CONSTRUCTOR(registry, "ui", "UIShadow", "new(_,_,_,_)", wren_UIShadowNew,
+	                 "Creates a shadow: position (pixels, percent), size (pixels, percent)");
+	WREN_CLASS_METHOD(registry, "ui", "UIShadow", "setColor(_)", wren_UIShadowSetColor, "Sets the colour (Vec4)");
+	WREN_CLASS_METHOD(registry, "ui", "UIShadow", "setShape(_,_)", wren_UIShadowSetShape,
+	                  "Corner radius and softness (sigma), in UI pixels");
 
 	// Register UITexture foreign class - minimal textured rect (see UITexture.h), for when you only want a
 	// texture without UIPanel's bundled solid-color/border support.

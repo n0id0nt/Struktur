@@ -32,6 +32,7 @@
 	#include "Engine/UI/UIClip.h"
 	#include "Engine/UI/UIColor.h"
 	#include "Engine/UI/UIGradient.h"
+	#include "Engine/UI/UIShadow.h"
 	#include "Engine/UI/UIElement.h"
 	#include "Engine/UI/UILabel.h"
 	#include "Engine/UI/UIManager.h"
@@ -507,6 +508,29 @@ void InspectorWindow::RenderUIElementProperties(GameContext& context, UI::UIElem
 			if (ImGui::DragFloat("Border Width", &borderWidth, 0.1f, 0.0f, 20.0f))
 			{
 				panel->SetBorderWidth(borderWidth);
+			}
+
+			ImGui::PopID();
+		}
+	}
+	else if (auto* shadow = dynamic_cast<UI::UIShadow*>(element))
+	{
+		if (ImGui::CollapsingHeader("Appearance"))
+		{
+			ImGui::PushID("Appearance");
+
+			float cornerRadius = shadow->GetCornerRadius();
+			float sigma        = shadow->GetSigma();
+			bool shapeChanged  = ImGui::DragFloat("Corner Radius", &cornerRadius, 0.5f, 0.0f, 500.0f);
+			shapeChanged |= ImGui::DragFloat("Sigma", &sigma, 0.25f, 0.0f, 200.0f);
+			if (shapeChanged)
+			{
+				shadow->SetShape(cornerRadius, sigma);
+			}
+			glm::vec4 color = glm::vec4(shadow->GetColor()) / 255.0f;
+			if (ImGui::ColorEdit4("Color", &color.x))
+			{
+				shadow->SetColor(Util::Color(glm::round(color * 255.0f)));
 			}
 
 			ImGui::PopID();

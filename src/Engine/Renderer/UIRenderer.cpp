@@ -19,6 +19,7 @@ void Struktur::Renderer::UIRenderer::Initialise(GraphicsDevice& device)
 	m_viewId = device.AddView(GraphicsDevice::ViewTarget::Game, true);
 
 	m_texColorSampler = bgfx::createUniform("s_texColor", bgfx::UniformType::Sampler);
+	m_shapeUniform    = bgfx::createUniform("u_uiShape", bgfx::UniformType::Vec4);
 
 	uint8_t whitePixel[4] = {255, 255, 255, 255};
 	m_whiteTexture = bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA8, 0, bgfx::copy(whitePixel, 4));
@@ -36,6 +37,11 @@ void Struktur::Renderer::UIRenderer::Shutdown()
 	{
 		bgfx::destroy(m_texColorSampler);
 		m_texColorSampler = BGFX_INVALID_HANDLE;
+	}
+	if (bgfx::isValid(m_shapeUniform))
+	{
+		bgfx::destroy(m_shapeUniform);
+		m_shapeUniform = BGFX_INVALID_HANDLE;
 	}
 }
 
@@ -324,7 +330,8 @@ void Struktur::Renderer::UIRenderer::ResizeQuadArrays(UIBatch& batch, uint32_t q
 	// New quads start not-live (nothing indexes them until a DrawX writes there) on the white texture.
 	batch.cpuVertices.resize((size_t)quadTotal * 4, QuadVertex{0.0f, 0.0f, 0.0f, 0.0f, 0});
 	batch.quadTextures.resize(quadTotal, m_whiteTexture);
-	batch.quadIsCoverage.resize(quadTotal, 0);
+	batch.quadKinds.resize(quadTotal, UIQuadKind::TEXTURE);
+	batch.quadShapes.resize(quadTotal, glm::vec4(0.0f));
 	batch.quadZIndex.resize(quadTotal, 0);
 	batch.quadLive.resize(quadTotal, 0);
 }
@@ -433,7 +440,8 @@ void Struktur::Renderer::UIRenderer::SubmitBatch(UIBatch& batch, uint64_t drawSt
 		{
 			std::vector<uint16_t> indices((size_t)liveQuads * 6);
 			bgfx::TextureHandle runTexture = batch.quadTextures[batch.sortedQuadOrder[0]];
-			bool runIsCoverage             = batch.quadIsCoverage[batch.sortedQuadOrder[0]] != 0;
+			UIQuadKind runKind             = batch.quadKinds[batch.sortedQuadOrder[0]];
+			glm::vec4 runShape             = batch.quadShapes[batch.sortedQuadOrder[0]];
 			for (uint32_t i = 0; i < liveQuads; ++i)
 			{
 				uint16_t base      = (uint16_t)(batch.sortedQuadOrder[i] * 4);
@@ -445,14 +453,18 @@ void Struktur::Renderer::UIRenderer::SubmitBatch(UIBatch& batch, uint64_t drawSt
 				indices[i * 6 + 5] = base + 3;
 
 				bgfx::TextureHandle quadTexture = batch.quadTextures[batch.sortedQuadOrder[i]];
-				if (quadTexture.idx != runTexture.idx)
+				const UIQuadKind quadKind       = batch.quadKinds[batch.sortedQuadOrder[i]];
+				const glm::vec4 quadShape       = batch.quadShapes[batch.sortedQuadOrder[i]];
+				if (quadTexture.idx != runTexture.idx || quadKind != runKind ||
+				    (quadKind == UIQuadKind::SOFT_RECT && quadShape != runShape))
 				{
-					batch.runs.push_back(UIBatchRun{i, runTexture, runIsCoverage});
-					runTexture    = quadTexture;
-					runIsCoverage = batch.quadIsCoverage[batch.sortedQuadOrder[i]] != 0;
+					batch.runs.push_back(UIBatchRun{i, runTexture, runKind, runShape});
+					runTexture = quadTexture;
+					runKind    = quadKind;
+					runShape   = quadShape;
 				}
 			}
-			batch.runs.push_back(UIBatchRun{liveQuads, runTexture, runIsCoverage});
+			batch.runs.push_back(UIBatchRun{liveQuads, runTexture, runKind, runShape});
 
 			bgfx::update(batch.vb, 0,
 			             bgfx::copy(batch.cpuVertices.data(), (uint32_t)(batch.cpuVertices.size() * sizeof(QuadVertex))));
@@ -491,7 +503,17 @@ void Struktur::Renderer::UIRenderer::SubmitBatch(UIBatch& batch, uint64_t drawSt
 			                 (uint16_t)batch.clipRect.height);
 		}
 		bgfx::setState(drawState);
-		bgfx::submit(m_viewId, GetEmbeddedProgram(run.isCoverage ? "spriteCoverage" : "sprite"));
+		const char* program = "sprite";
+		if (run.kind == UIQuadKind::COVERAGE)
+		{
+			program = "spriteCoverage";
+		}
+		else if (run.kind == UIQuadKind::SOFT_RECT)
+		{
+			bgfx::setUniform(m_shapeUniform, glm::value_ptr(run.shape));
+			program = "uiShadow";
+		}
+		bgfx::submit(m_viewId, GetEmbeddedProgram(program));
 
 		runStart = run.endQuad;
 	}
@@ -681,11 +703,37 @@ void Struktur::Renderer::UIRenderer::DrawRect(UIBatchHandle batchHandle, const U
 	}
 
 	batch->quadTextures[slot.vertexOffset / 4]   = m_whiteTexture;
-	batch->quadIsCoverage[slot.vertexOffset / 4] = 0;
+	batch->quadKinds[slot.vertexOffset / 4]      = UIQuadKind::TEXTURE;
 	batch->quadZIndex[slot.vertexOffset / 4]     = zIndex;
 	batch->quadLive[slot.vertexOffset / 4]       = 1;
 	FillQuadVertices(&batch->cpuVertices[slot.vertexOffset], rect.x, rect.y, rect.width, rect.height, 0.0f, 0.0f, 1.0f,
 	                 1.0f, PackColor(color));
+	batch->dirty = true;
+}
+
+void Struktur::Renderer::UIRenderer::DrawSoftRect(UIBatchHandle batchHandle, const UIBatchSlot& slot,
+                                                  const Util::Math::Rect& box, float cornerRadius, float sigma,
+                                                  const Util::Color& color, int32_t zIndex)
+{
+	UIBatch* batch = ResolveBatch(batchHandle, "DrawSoftRect");
+	if (!batch || !ValidateSlotCapacity(*batch, slot, 1, "DrawSoftRect"))
+	{
+		return;
+	}
+
+	const uint32_t quadIndex       = slot.vertexOffset / 4;
+	const float halfWidth          = box.width * 0.5f;
+	const float halfHeight         = box.height * 0.5f;
+	const float reach              = sigma * 3.0f;
+	batch->quadTextures[quadIndex] = m_whiteTexture;
+	batch->quadKinds[quadIndex]    = UIQuadKind::SOFT_RECT;
+	batch->quadShapes[quadIndex]   = glm::vec4(halfWidth, halfHeight, cornerRadius, sigma);
+	batch->quadZIndex[quadIndex]   = zIndex;
+	batch->quadLive[quadIndex]     = 1;
+	// The texture coordinates carry each corner's offset from the box's centre.
+	FillQuadVertices(&batch->cpuVertices[quadIndex * 4], box.x - reach, box.y - reach, box.width + reach * 2.0f,
+	                 box.height + reach * 2.0f, -halfWidth - reach, -halfHeight - reach, halfWidth + reach,
+	                 halfHeight + reach, PackColor(color));
 	batch->dirty = true;
 }
 
@@ -701,7 +749,7 @@ void Struktur::Renderer::UIRenderer::DrawGradientRect(UIBatchHandle batchHandle,
 
 	const uint32_t quadIndex         = slot.vertexOffset / 4 + quad;
 	batch->quadTextures[quadIndex]   = m_whiteTexture;
-	batch->quadIsCoverage[quadIndex] = 0;
+	batch->quadKinds[quadIndex]      = UIQuadKind::TEXTURE;
 	batch->quadZIndex[quadIndex]     = zIndex;
 	batch->quadLive[quadIndex]       = 1;
 	QuadVertex* vertices             = &batch->cpuVertices[quadIndex * 4];
@@ -729,7 +777,7 @@ void Struktur::Renderer::UIRenderer::DrawRectOutline(UIBatchHandle batchHandle, 
 	for (uint32_t i = 0; i < 4; ++i)
 	{
 		batch->quadTextures[quadIndex + i]   = m_whiteTexture;
-		batch->quadIsCoverage[quadIndex + i] = 0;
+		batch->quadKinds[quadIndex + i]      = UIQuadKind::TEXTURE;
 		batch->quadZIndex[quadIndex + i]     = zIndex;
 		batch->quadLive[quadIndex + i]       = 1;
 	}
@@ -759,7 +807,7 @@ void Struktur::Renderer::UIRenderer::DrawTexturedRect(UIBatchHandle batchHandle,
 	}
 
 	batch->quadTextures[slot.vertexOffset / 4]   = bgfx::TextureHandle{(uint16_t)texture.id};
-	batch->quadIsCoverage[slot.vertexOffset / 4] = 0;
+	batch->quadKinds[slot.vertexOffset / 4]      = UIQuadKind::TEXTURE;
 	batch->quadZIndex[slot.vertexOffset / 4]     = zIndex;
 	batch->quadLive[slot.vertexOffset / 4]       = 1;
 	FillQuadVertices(&batch->cpuVertices[slot.vertexOffset], rect.x, rect.y, rect.width, rect.height, 0.0f, 0.0f, 1.0f,
@@ -787,7 +835,7 @@ void Struktur::Renderer::UIRenderer::DrawTexturedRectRegion(UIBatchHandle batchH
 	float v1        = texHeight > 0.0f ? (sourceRectPixels.y + sourceRectPixels.height) / texHeight : 1.0f;
 
 	batch->quadTextures[slot.vertexOffset / 4]   = bgfx::TextureHandle{(uint16_t)texture.id};
-	batch->quadIsCoverage[slot.vertexOffset / 4] = 0;
+	batch->quadKinds[slot.vertexOffset / 4]      = UIQuadKind::TEXTURE;
 	batch->quadZIndex[slot.vertexOffset / 4]     = zIndex;
 	batch->quadLive[slot.vertexOffset / 4]       = 1;
 	FillQuadVertices(&batch->cpuVertices[slot.vertexOffset], rect.x, rect.y, rect.width, rect.height, u0, v0, u1, v1,
@@ -850,7 +898,7 @@ void Struktur::Renderer::UIRenderer::DrawNineSlice(UIBatchHandle batchHandle, co
 			float v1 = texHeight > 0.0f ? (srcY + srcH) / texHeight : 1.0f;
 
 			batch->quadTextures[quadIndex + quad]   = bgfxTexture;
-			batch->quadIsCoverage[quadIndex + quad] = 0;
+			batch->quadKinds[quadIndex + quad]      = UIQuadKind::TEXTURE;
 			batch->quadZIndex[quadIndex + quad]     = zIndex;
 			batch->quadLive[quadIndex + quad]       = 1;
 			FillQuadVertices(quadBase + quad * 4, dstX, dstY, dstW, dstH, u0, v0, u1, v1, abgr);
@@ -915,7 +963,7 @@ uint32_t Struktur::Renderer::UIRenderer::DrawText(UIBatchHandle batchHandle, con
 			float dstX                                      = penX + (float)glyph.offsetX * scale;
 			float dstY                                      = position.y + (float)glyph.offsetY * scale;
 			batch->quadTextures[quadIndex + quadsWritten]   = atlas;
-			batch->quadIsCoverage[quadIndex + quadsWritten] = 1;
+			batch->quadKinds[quadIndex + quadsWritten]      = UIQuadKind::COVERAGE;
 			batch->quadZIndex[quadIndex + quadsWritten]     = zIndex;
 			batch->quadLive[quadIndex + quadsWritten]       = 1;
 			FillQuadVertices(&batch->cpuVertices[slot.vertexOffset + quadsWritten * 4], dstX, dstY, rec.width * scale,
@@ -948,7 +996,7 @@ void Struktur::Renderer::UIRenderer::ClearSlotFrom(UIBatchHandle batchHandle, co
 		QuadVertex* vertices = &batch->cpuVertices[slot.vertexOffset + quad * 4];
 		vertices[0] = vertices[1] = vertices[2] = vertices[3] = QuadVertex{0.0f, 0.0f, 0.0f, 0.0f, 0};
 		batch->quadTextures[quadIndex + quad]   = m_whiteTexture;
-		batch->quadIsCoverage[quadIndex + quad] = 0;
+		batch->quadKinds[quadIndex + quad]                    = UIQuadKind::TEXTURE;
 		batch->quadZIndex[quadIndex + quad]     = 0;
 		batch->quadLive[quadIndex + quad]       = 0;
 	}

@@ -210,6 +210,7 @@ function(struktur_add_libraries prefix)
             Engine/UI/UIPanel.h Engine/UI/UIPanel.cpp
             Engine/UI/UIColor.h Engine/UI/UIColor.cpp
             Engine/UI/UIGradient.h Engine/UI/UIGradient.cpp
+        Engine/UI/UIShadow.h Engine/UI/UIShadow.cpp
             Engine/UI/UIGraph.h Engine/UI/UIGraph.cpp
             Engine/UI/UITexture.h Engine/UI/UITexture.cpp
             Engine/UI/InputGlyphs.h Engine/UI/InputGlyphs.cpp
