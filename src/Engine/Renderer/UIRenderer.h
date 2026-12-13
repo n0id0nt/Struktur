@@ -427,6 +427,8 @@ private:
 	bgfx::UniformHandle m_tintBUniform    = BGFX_INVALID_HANDLE;
 
 	GraphicsDevice* m_device = nullptr;
+	float m_uiWidth  = 1.0f;  // the UI's own size, as SetupView last saw it
+	float m_uiHeight = 1.0f;
 	UIBackdropBlur m_backdropBlur;
 	bgfx::TextureHandle m_backdropTexture = BGFX_INVALID_HANDLE;  // this frame's blurred picture, if any
 	bool m_backdropRequested              = false;
