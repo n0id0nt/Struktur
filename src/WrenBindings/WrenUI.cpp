@@ -985,6 +985,33 @@ void wren_UIGradientSetVertical(WrenVM* vm)
 	static_cast<Struktur::UI::UIGradient*>(uiElement->element)->SetVertical(wrenGetSlotBool(vm, 1));
 }
 
+// UIGradient.setRepeat(length)
+void wren_UIGradientSetRepeat(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+	if (!uiElement->element)
+	{
+		DEBUG_ERROR("UIGradient.setRepeat: element is Null");
+		return;
+	}
+	const float length = static_cast<float>(wrenGetSlotDouble(vm, 1));
+	static_cast<Struktur::UI::UIGradient*>(uiElement->element)->SetRepeat(length);
+}
+
+// UIGradient.setScroll(speed, offset)
+void wren_UIGradientSetScroll(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+	if (!uiElement->element)
+	{
+		DEBUG_ERROR("UIGradient.setScroll: element is Null");
+		return;
+	}
+	const float speed  = static_cast<float>(wrenGetSlotDouble(vm, 1));
+	const float offset = static_cast<float>(wrenGetSlotDouble(vm, 2));
+	static_cast<Struktur::UI::UIGradient*>(uiElement->element)->SetScroll(speed, offset);
+}
+
 // ============================================================================
 // UITEXTURE BINDINGS
 // ============================================================================
@@ -2014,6 +2041,10 @@ WREN_BINDING_MODULE(UI)
 	                  "Sets the colour stops: a list of positions 0..1 and a list of Vec4 colours");
 	WREN_CLASS_METHOD(registry, "ui", "UIGradient", "setVertical(_)", wren_UIGradientSetVertical,
 	                  "Runs the gradient top to bottom instead of left to right");
+	WREN_CLASS_METHOD(registry, "ui", "UIGradient", "setRepeat(_)", wren_UIGradientSetRepeat,
+	                  "Repeats the stops as a tile this many pixels long (0 = span the whole rect)");
+	WREN_CLASS_METHOD(registry, "ui", "UIGradient", "setScroll(_,_)", wren_UIGradientSetScroll,
+	                  "Slides a repeating gradient: pixels per second and starting offset");
 
 	// Register UITexture foreign class - minimal textured rect (see UITexture.h), for when you only want a
 	// texture without UIPanel's bundled solid-color/border support.

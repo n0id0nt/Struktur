@@ -524,6 +524,17 @@ void InspectorWindow::RenderUIElementProperties(GameContext& context, UI::UIElem
 				gradient->SetVertical(vertical);
 			}
 
+			float repeat = gradient->GetRepeat();
+			if (ImGui::DragFloat("Repeat", &repeat, 1.0f, 0.0f, 4000.0f))
+			{
+				gradient->SetRepeat(repeat);
+			}
+			float speed = gradient->GetScrollSpeed();
+			if (ImGui::DragFloat("Scroll Speed", &speed, 1.0f))
+			{
+				gradient->SetScroll(speed, gradient->GetScrollOffset());
+			}
+
 			std::vector<UI::GradientStop> stops = gradient->GetStops();
 			bool changed                        = false;
 			for (size_t i = 0; i < stops.size(); ++i)
