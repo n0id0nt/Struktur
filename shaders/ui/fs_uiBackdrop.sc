@@ -7,7 +7,8 @@ $input v_texcoord0, v_color0
 // v_texcoord0 is the pixel's offset from the box's centre, in UI pixels.
 SAMPLER2D(s_texColor, 0);
 uniform vec4 u_uiShape;  // half width, half height, corner radius, opacity
-uniform vec4 u_uiEffect; // x: fringe width in screen pixels, y: bend, z: calm radius (0 centre, 1 corner)
+uniform vec4 u_uiEffect; // x: fringe width in screen pixels, y: bend, z: calm radius (0 centre, 1 corner),
+                         // w: 1 on the unblurred picture
 uniform vec4 u_uiTintA;  // colour of the fringe on the inner side
 uniform vec4 u_uiTintB;  // colour of the fringe on the outer side
 
@@ -32,8 +33,15 @@ void main()
 	vec3 outer   = texture2D(s_texColor, position + split).rgb;
 	float differ = dot(inner - outer, vec3(0.299, 0.587, 0.114));
 	vec3 color   = (inner + outer) * 0.5;
-	color        = mix(color, u_uiTintA.rgb, clamp(differ * 1.8, 0.0, 1.0));
-	color        = mix(color, u_uiTintB.rgb, clamp(-differ * 1.8, 0.0, 1.0));
+	float tint   = 1.8;
+	// On the unblurred picture, averaging the two copies would soften it: keep the pixel as it is and tint it more lightly.
+	if (u_uiEffect.w > 0.5)
+	{
+		color = texture2D(s_texColor, position).rgb;
+		tint  = 1.0;
+	}
+	color        = mix(color, u_uiTintA.rgb, clamp(differ * tint, 0.0, 1.0));
+	color        = mix(color, u_uiTintB.rgb, clamp(-differ * tint, 0.0, 1.0));
 
 	gl_FragColor = vec4(color, covered * u_uiShape.w * v_color0.a);
 }

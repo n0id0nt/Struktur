@@ -27,6 +27,9 @@ public:
 	// frame something asks, since the game has already drawn past the capture buffer.
 	bgfx::TextureHandle Update(GraphicsDevice& device, bool wanted, float sigma, float referenceHeight);
 
+	// The unblurred picture, full size. Only valid to draw with when Update returned a texture this frame.
+	bgfx::TextureHandle GetSceneTexture() const;
+
 private:
 	struct Target
 	{
