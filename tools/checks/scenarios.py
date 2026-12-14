@@ -61,7 +61,7 @@ import "audio" for Audio
 import "fitness" for Fitness
 import "world" for World
 ''')
-    patcher.substitute(MAIN, '        _stateManager.changeState("DevicePairing")\n    }\n', MUTE + '''        var profile = RiderProfiles.newProfile()
+    patcher.substitute(MAIN, '        _stateManager.changeState("Loading")\n    }\n', MUTE + '''        var profile = RiderProfiles.newProfile()
         profile["name"] = "Check Rider"
         RiderProfiles.select(RiderProfiles.create(profile))
         Fitness.connectRemembered()
@@ -88,7 +88,7 @@ import "world" for World
         if (_checkStep == 0 && time > 4) {
             checkRide_("freeRide")
             _checkStep = 1
-        } else if (_checkStep == 1 && time > 6) {
+        } else if (_checkStep == 1 && time > 12 && World.isTerrainReady) {
             World.jumpTo(1300)
             _checkStep = 2
         } else if (_checkStep == 2 && time > 20) {
@@ -138,7 +138,7 @@ def ride_screens(patcher):
 import "audio" for Audio
 import "fitness" for Fitness
 ''')
-    patcher.substitute(MAIN, '        _stateManager.changeState("DevicePairing")\n    }\n', MUTE + '''        var profile = RiderProfiles.newProfile()
+    patcher.substitute(MAIN, '        _stateManager.changeState("Loading")\n    }\n', MUTE + '''        var profile = RiderProfiles.newProfile()
         profile["name"] = "Check Rider"
         RiderProfiles.select(RiderProfiles.create(profile))
         Fitness.connectRemembered()
