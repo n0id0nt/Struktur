@@ -1133,7 +1133,24 @@ void wren_UIBackdropSetLens(WrenVM* vm)
 	lens.fringe     = static_cast<float>(wrenGetSlotDouble(vm, 1));
 	lens.bend       = static_cast<float>(wrenGetSlotDouble(vm, 2));
 	lens.calmRadius = static_cast<float>(wrenGetSlotDouble(vm, 3));
-	static_cast<Struktur::UI::UIBackdrop*>(uiElement->element)->SetLens(lens);
+	Struktur::UI::UIBackdrop* backdrop = static_cast<Struktur::UI::UIBackdrop*>(uiElement->element);
+	lens.sharp                         = backdrop->GetLens().sharp;
+	backdrop->SetLens(lens);
+}
+
+// UIBackdrop.setSharp(sharp)
+void wren_UIBackdropSetSharp(WrenVM* vm)
+{
+	WrenUIElement* uiElement = static_cast<WrenUIElement*>(wrenGetSlotForeign(vm, 0));
+	if (!uiElement->element)
+	{
+		DEBUG_ERROR("UIBackdrop.setSharp: element is Null");
+		return;
+	}
+	Struktur::UI::UIBackdrop* backdrop = static_cast<Struktur::UI::UIBackdrop*>(uiElement->element);
+	Struktur::Renderer::BackdropLens lens = backdrop->GetLens();
+	lens.sharp                            = wrenGetSlotBool(vm, 1);
+	backdrop->SetLens(lens);
 }
 
 // UIBackdrop.setFadeIn(seconds)
@@ -2204,6 +2221,8 @@ WREN_BINDING_MODULE(UI)
 	                  "Rounds the corners, in UI pixels");
 	WREN_CLASS_METHOD(registry, "ui", "UIBackdrop", "setLens(_,_,_)", wren_UIBackdropSetLens,
 	                  "Fringe width (UI pixels), bend (fraction) and calm radius (0 centre, 1 corner)");
+	WREN_CLASS_METHOD(registry, "ui", "UIBackdrop", "setSharp(_)", wren_UIBackdropSetSharp,
+	                  "True shows the game's picture unblurred, so only the lens changes it");
 	WREN_CLASS_METHOD(registry, "ui", "UIBackdrop", "setFadeIn(_)", wren_UIBackdropSetFadeIn,
 	                  "Seconds to fade in, on unscaled time");
 	WREN_CLASS_STATIC(registry, "ui", "UIBackdrop", "setLook(_,_,_)", wren_UIBackdropSetLook,

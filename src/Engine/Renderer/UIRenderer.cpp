@@ -405,6 +405,11 @@ void Struktur::Renderer::UIRenderer::Flush(GameContext& context)
 		m_backdropTexture =
 		    m_backdropBlur.Update(*m_device, m_backdropRequested, m_backdropSigma, m_backdropReferenceHeight);
 		m_backdropRequested = false;
+		m_backdropSharpTexture = BGFX_INVALID_HANDLE;
+		if (bgfx::isValid(m_backdropTexture))
+		{
+			m_backdropSharpTexture = m_backdropBlur.GetSceneTexture();
+		}
 	}
 
 	for (const FlushItem& item : order)
@@ -488,7 +493,8 @@ void Struktur::Renderer::UIRenderer::SubmitBatch(UIBatch& batch, uint64_t drawSt
 				const UIQuadKind quadKind       = batch.quadKinds[batch.sortedQuadOrder[i]];
 				const glm::vec4 quadShape       = batch.quadShapes[batch.sortedQuadOrder[i]];
 				const glm::vec4 quadEffect      = batch.quadEffects[batch.sortedQuadOrder[i]];
-				const bool shaped               = quadKind == UIQuadKind::SOFT_RECT || quadKind == UIQuadKind::BACKDROP;
+				const bool shaped               = quadKind == UIQuadKind::SOFT_RECT || quadKind == UIQuadKind::BACKDROP ||
+				                    quadKind == UIQuadKind::BACKDROP_SHARP;
 				if (quadTexture.idx != runTexture.idx || quadKind != runKind ||
 				    (shaped && (quadShape != runShape || quadEffect != runEffect)))
 				{
@@ -523,7 +529,8 @@ void Struktur::Renderer::UIRenderer::SubmitBatch(UIBatch& batch, uint64_t drawSt
 	for (const UIBatchRun& run : batch.runs)
 	{
 		// Nothing to show yet (see UIBackdropBlur::Update).
-		if (run.kind == UIQuadKind::BACKDROP && !bgfx::isValid(m_backdropTexture))
+		const bool isBackdrop = run.kind == UIQuadKind::BACKDROP || run.kind == UIQuadKind::BACKDROP_SHARP;
+		if (isBackdrop && !bgfx::isValid(m_backdropTexture))
 		{
 			runStart = run.endQuad;
 			continue;
@@ -538,10 +545,12 @@ void Struktur::Renderer::UIRenderer::SubmitBatch(UIBatch& batch, uint64_t drawSt
 		// offset below) do the addressing.
 		bgfx::setVertexBuffer(0, batch.vb, 0, quadCount * 4);
 		bgfx::setIndexBuffer(batch.ib, runStart * 6, (run.endQuad - runStart) * 6);
-		// A backdrop samples the blurred picture instead of its quad's texture. (One setTexture per draw call.)
-		if (run.kind == UIQuadKind::BACKDROP)
+		// A backdrop samples the game's picture instead of its quad's texture. (One setTexture per draw call.)
+		if (isBackdrop)
 		{
-			bgfx::setTexture(0, m_texColorSampler, m_backdropTexture, BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP);
+			const bgfx::TextureHandle picture =
+			    run.kind == UIQuadKind::BACKDROP_SHARP ? m_backdropSharpTexture : m_backdropTexture;
+			bgfx::setTexture(0, m_texColorSampler, picture, BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP);
 		}
 		else
 		{
@@ -566,7 +575,7 @@ void Struktur::Renderer::UIRenderer::SubmitBatch(UIBatch& batch, uint64_t drawSt
 			bgfx::setUniform(m_shapeUniform, glm::value_ptr(run.shape));
 			program = "uiShadow";
 		}
-		else if (run.kind == UIQuadKind::BACKDROP)
+		else if (isBackdrop)
 		{
 			bgfx::setUniform(m_shapeUniform, glm::value_ptr(run.shape));
 			bgfx::setUniform(m_effectUniform, glm::value_ptr(run.effect));
@@ -817,9 +826,10 @@ void Struktur::Renderer::UIRenderer::DrawBackdropRect(UIBatchHandle batchHandle,
 	const float halfWidth          = box.width * 0.5f;
 	const float halfHeight         = box.height * 0.5f;
 	batch->quadTextures[quadIndex] = m_whiteTexture;
-	batch->quadKinds[quadIndex]    = UIQuadKind::BACKDROP;
+	batch->quadKinds[quadIndex]    = lens.sharp ? UIQuadKind::BACKDROP_SHARP : UIQuadKind::BACKDROP;
 	batch->quadShapes[quadIndex]   = glm::vec4(halfWidth, halfHeight, cornerRadius, opacity);
-	batch->quadEffects[quadIndex]  = glm::vec4(lens.fringe * pixelsPerUnit, lens.bend, lens.calmRadius, 0.0f);
+	batch->quadEffects[quadIndex] =
+	    glm::vec4(lens.fringe * pixelsPerUnit, lens.bend, lens.calmRadius, lens.sharp ? 1.0f : 0.0f);
 	batch->quadZIndex[quadIndex]   = zIndex;
 	batch->quadLive[quadIndex]     = 1;
 	// The texture coordinates carry each corner's offset from the box's centre.

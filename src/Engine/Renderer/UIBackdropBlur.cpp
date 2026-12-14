@@ -45,6 +45,11 @@ void Struktur::Renderer::UIBackdropBlur::Shutdown(GraphicsDevice& device)
 	}
 }
 
+bgfx::TextureHandle Struktur::Renderer::UIBackdropBlur::GetSceneTexture() const
+{
+	return bgfx::getTexture(m_scene.frameBuffer);
+}
+
 bgfx::TextureHandle Struktur::Renderer::UIBackdropBlur::Update(GraphicsDevice& device, bool wanted, float sigma,
                                                                float referenceHeight)
 {

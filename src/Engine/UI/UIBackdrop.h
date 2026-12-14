@@ -10,7 +10,8 @@ namespace UI
 //=============================================================================
 // UIBackdrop - shows the game's picture, blurred, inside the element's rect with rounded corners: frosted glass for
 // a panel (put it under the panel's own translucent art), or over the whole screen behind a menu. SetLens adds a
-// bend and two tinted fringes towards the screen's edges, and SetFadeIn eases the whole thing in.
+// bend and two tinted fringes towards the screen's edges (BackdropLens::sharp puts them on the unblurred picture),
+// and SetFadeIn eases the whole thing in.
 //
 // It blurs what the game drew, not other UI. The blur's strength and the fringe colours are shared by all
 // backdrops (see Renderer::UIRenderer::SetBackdropLook).

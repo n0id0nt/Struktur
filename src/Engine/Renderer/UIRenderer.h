@@ -48,7 +48,8 @@ enum class UIQuadKind : uint8_t
 	TEXTURE,   // an RGBA texture times the vertex colour (fs_sprite.sc)
 	COVERAGE,  // a single-channel coverage atlas, i.e. font glyphs (fs_spriteCoverage.sc)
 	SOFT_RECT,  // a soft-edged rounded box worked out in the shader (fs_uiShadow.sc), shaped by quadShapes
-	BACKDROP    // the blurred game picture in a rounded box (fs_uiBackdrop.sc), shaped by quadShapes/quadEffects
+	BACKDROP,   // the blurred game picture in a rounded box (fs_uiBackdrop.sc), shaped by quadShapes/quadEffects
+	BACKDROP_SHARP  // the same, showing the game picture unblurred
 };
 
 // The lens look a backdrop can add to the blurred picture (see fs_uiBackdrop.sc).
@@ -57,6 +58,7 @@ struct BackdropLens
 	float fringe     = 0.0f;  // how far apart the two tinted copies are at the screen's edge, in UI pixels
 	float bend       = 0.0f;  // how much the picture bends towards the edges, as a fraction
 	float calmRadius = 0.3f;  // no fringe inside this distance from the middle (0 centre, 1 corner)
+	bool sharp       = false;  // show the game's picture as it is rather than blurred
 };
 
 // One contiguous same-texture span within a batch's sortedQuadOrder (see UIBatch::runs) - start is implicit
@@ -431,6 +433,7 @@ private:
 	float m_uiHeight = 1.0f;
 	UIBackdropBlur m_backdropBlur;
 	bgfx::TextureHandle m_backdropTexture = BGFX_INVALID_HANDLE;  // this frame's blurred picture, if any
+	bgfx::TextureHandle m_backdropSharpTexture = BGFX_INVALID_HANDLE;  // and the unblurred one
 	bool m_backdropRequested              = false;
 	float m_backdropSigma                 = 9.0f;
 	float m_backdropReferenceHeight       = 720.0f;  // the UI's height, which the sigma is measured against
