@@ -90,7 +90,7 @@ else()
 endif()
 add_subdirectory(${third_party}/bgfx.cmake ${third_party_build}/bgfx.cmake)
 
-if(PLATFORM_WEB)
+if(PLATFORM_WEB OR PLATFORM_ANDROID)
     # bx.cmake (third_party/bgfx.cmake/cmake/bx/bx.cmake) unconditionally adds -msse4.2 whenever
     # CMAKE_SYSTEM_PROCESSOR looks like x86 - bgfx.cmake's own CMakeLists re-triggers CMake's compiler/system
     # detection internally (via enable_language()), which re-populates CMAKE_SYSTEM_PROCESSOR from the actual HOST

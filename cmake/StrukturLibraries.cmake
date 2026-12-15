@@ -484,7 +484,13 @@ function(struktur_add_game name)
     struktur_add_libraries(struktur LIBRARIES ${GAME_LIBRARIES} ${editor} ASSETS ${GAME_ASSETS}
         COMPONENTS ${GAME_COMPONENTS})
 
-    add_executable(${name} ${GAME_SOURCES})
+    if(PLATFORM_ANDROID)
+        # SDL's activity loads libmain.so and calls its main().
+        add_library(${name} SHARED ${GAME_SOURCES})
+        set_target_properties(${name} PROPERTIES OUTPUT_NAME main)
+    else()
+        add_executable(${name} ${GAME_SOURCES})
+    endif()
     target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     target_link_libraries(${name} PRIVATE ${struktur_TARGETS})
     set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT ${name})

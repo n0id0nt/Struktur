@@ -62,6 +62,12 @@ if(EMSCRIPTEN)
     )
 
     message(STATUS "Building for Web (Emscripten)")
+elseif(ANDROID)
+    # Built with the Android NDK's toolchain file (-DCMAKE_TOOLCHAIN_FILE=<ndk>/build/cmake/android.toolchain.cmake).
+    # The game is a shared library that SDL's activity loads; see docs/Android.md.
+    set(PLATFORM_ANDROID TRUE)
+    add_compile_definitions(PLATFORM_ANDROID)
+    message(STATUS "Building for Android (${ANDROID_ABI})")
 else()
     set(PLATFORM_DESKTOP TRUE)
     add_compile_definitions(PLATFORM_DESKTOP)

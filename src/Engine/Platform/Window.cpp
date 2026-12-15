@@ -78,6 +78,8 @@ void* Struktur::Platform::Window::GetNativeHandle() const
 	SDL_PropertiesID props = ::SDL_GetWindowProperties(m_window);
 	#if defined(_WIN32)
 	return ::SDL_GetPointerProperty(props, SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
+	#elif defined(__ANDROID__)
+	return ::SDL_GetPointerProperty(props, SDL_PROP_WINDOW_ANDROID_WINDOW_POINTER, nullptr);
 	#elif defined(__APPLE__)
 	return ::SDL_GetPointerProperty(props, SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, nullptr);
 	#else

@@ -72,6 +72,23 @@ void MountAssets()
 	// Emscripten preloads assets into its virtual FS
 	// Mount the preloaded assets directory directly
 	FileSystem::Mount("/assets");
+#elif defined(PLATFORM_ANDROID)
+	// The build zips the game's assets into the APK as data.pak. A zip inside an APK can't be mounted, so the first run
+	// (and any run after an update) copies it to the app's own storage.
+	const std::string pack = std::string(SDL_GetAndroidInternalStoragePath()) + "/data.pak";
+	size_t size            = 0;
+	void* data             = SDL_LoadFile("data.pak", &size);
+	if (data)
+	{
+		SDL_IOStream* out = SDL_IOFromFile(pack.c_str(), "wb");
+		if (out)
+		{
+			SDL_WriteIO(out, data, size);
+			SDL_CloseIO(out);
+		}
+		SDL_free(data);
+	}
+	FileSystem::Mount(pack);
 #elif defined(EDITOR)
 	// Mounted by OpenEditor, from the game's asset folder.
 #elif defined(DEBUG)
