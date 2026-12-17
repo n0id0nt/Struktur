@@ -41,7 +41,14 @@ void GameViewportWindow::CreateFrameBuffer(GameContext& context, int width, int 
 	{
 		bgfx::destroy(m_frameBuffer);
 	}
-	m_frameBuffer = bgfx::createFrameBuffer((uint16_t)width, (uint16_t)height, bgfx::TextureFormat::BGRA8);
+	// With depth, as the backbuffer has, for 3D views that draw into the game's picture.
+	const bgfx::TextureHandle textures[2] = {bgfx::createTexture2D((uint16_t)width, (uint16_t)height, false, 1,
+	                                                               bgfx::TextureFormat::BGRA8,
+	                                                               BGFX_TEXTURE_RT | BGFX_SAMPLER_UVW_CLAMP),
+	                                         bgfx::createTexture2D((uint16_t)width, (uint16_t)height, false, 1,
+	                                                               bgfx::TextureFormat::D24S8,
+	                                                               BGFX_TEXTURE_RT_WRITE_ONLY)};
+	m_frameBuffer                         = bgfx::createFrameBuffer(2, textures, true);
 	// Sticky redirect: from here on WorldViewId (and Debug/UI/DebugUI, which share it) renders into this instead
 	// of the backbuffer, for as long as the editor is running - see GraphicsDevice::SetWorldRenderTarget.
 	context.GetGraphicsDevice().SetWorldRenderTarget(m_frameBuffer, (uint16_t)width, (uint16_t)height);
@@ -67,6 +74,9 @@ void GameViewportWindow::Render(GameContext& context)
 {
 	if (!m_isVisible)
 	{
+		m_viewportFocused = false;
+		m_viewportHovered = false;
+		m_imageHovered    = false;
 		return;
 	}
 
@@ -121,6 +131,10 @@ void GameViewportWindow::Render(GameContext& context)
 #endif
 
 	RenderSizeControls(context);
+
+	ImVec2 imageMax(m_viewportPos.x + m_viewportSize.x, m_viewportPos.y + m_viewportSize.y);
+	m_imageHovered =
+	    m_viewportHovered && ImGui::IsMouseHoveringRect(m_viewportPos, imageMax) && !ImGui::IsAnyItemHovered();
 
 	ImGui::End();
 	ImGui::PopStyleVar();
@@ -191,6 +205,19 @@ void GameViewportWindow::Shutdown(GameContext& context)
 		bgfx::destroy(m_frameBuffer);
 		m_frameBuffer = BGFX_INVALID_HANDLE;
 	}
+}
+
+Input::GameView GameViewportWindow::GetGameView(GameContext& context) const
+{
+	Core::GameData& gameData = context.GetGameData();
+
+	Input::GameView view;
+	view.origin         = glm::vec2(m_viewportPos.x, m_viewportPos.y);
+	view.size           = glm::vec2(m_viewportSize.x, m_viewportSize.y);
+	view.gameSize       = glm::vec2((float)gameData.gameWidth, (float)gameData.gameHeight);
+	view.keysAllowed    = m_isOpen && m_viewportFocused;
+	view.pointerAllowed = m_isOpen && m_imageHovered;
+	return view;
 }
 
 glm::vec2 GameViewportWindow::GetGameMousePosition(GameContext& context) const

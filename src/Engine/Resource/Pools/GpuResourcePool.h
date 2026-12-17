@@ -27,23 +27,10 @@ class GpuResourcePool : public ResourcePool<T, KeyT>
 
 private:
 	size_t m_maxGpuMemory;
-	size_t m_currentGpuMemory;
-
-protected:
-	// Only pool-level bookkeeping - the resource's own ~T() (via SparseSet::Erase, right after this runs) calls
-	// UnloadFromGpu() itself, so this just keeps m_currentGpuMemory in sync before that happens.
-	void UnloadResource(const std::string& filePath, T& resource) override
-	{
-		if (resource.gpuState == GpuResource::GpuState::LoadedToGpu)
-		{
-			m_currentGpuMemory -= resource.GetGpuMemoryUsage();
-		}
-	}
 
 public:
 	GpuResourcePool(size_t maxGpuMemory = 512 * 1024 * 1024)  // Default 512MB
-	    : m_maxGpuMemory(maxGpuMemory),
-	      m_currentGpuMemory(0)
+	    : m_maxGpuMemory(maxGpuMemory)
 	{
 	}
 
@@ -74,7 +61,7 @@ public:
 			size_t requiredMemory = resource->GetGpuMemoryUsage();
 
 			// Free GPU memory if needed
-			if (m_currentGpuMemory + requiredMemory > m_maxGpuMemory)
+			if (GetGpuMemoryUsage() + requiredMemory > m_maxGpuMemory)
 			{
 				BREAK_MSG("The GPU's memory usage is full.");
 				FreeUnusedGpuResources(requiredMemory);
@@ -90,7 +77,6 @@ public:
 #endif
 			if (uploaded)
 			{
-				m_currentGpuMemory += requiredMemory;
 				resource->gpuState = GpuResource::GpuState::LoadedToGpu;
 				DEBUG_INFO("Loaded '%s' to GPU (%zu bytes)", resource->filePath, requiredMemory);
 #ifdef EDITOR
@@ -136,7 +122,6 @@ public:
 				size_t memoryFreed = resource.GetGpuMemoryUsage();
 				resource.UnloadFromGpu();
 				resource.gpuState = GpuResource::GpuState::Unloaded;
-				m_currentGpuMemory -= memoryFreed;
 				freedMemory += memoryFreed;
 				DEBUG_INFO("Freed '%s' from GPU (%zu bytes)", resource.filePath, memoryFreed);
 			}
@@ -156,7 +141,6 @@ public:
 				entry.resource.gpuState = GpuResource::GpuState::GpuLost;
 			}
 		}
-		m_currentGpuMemory = 0;
 	}
 
 	void ReloadAllGpuResources(GameContext& context)
@@ -171,16 +155,25 @@ public:
 				if (resource.LoadToGpu(context))
 				{
 					resource.gpuState = GpuResource::GpuState::LoadedToGpu;
-					m_currentGpuMemory += resource.GetGpuMemoryUsage();
 					DEBUG_INFO("Reloaded '%s' to GPU", resource.filePath);
 				}
 			}
 		}
 	}
 
+	// Added up from what is on the GPU now rather than kept as a running total: UI elements and the sprite renderer
+	// call a resource's LoadToGpu() themselves, and a total that missed those uploads ran below zero when they were freed.
 	size_t GetGpuMemoryUsage() const
 	{
-		return m_currentGpuMemory;
+		size_t total = 0;
+		for (const auto& entry : this->m_resources)
+		{
+			if (entry.resource.gpuState == GpuResource::GpuState::LoadedToGpu)
+			{
+				total += entry.resource.GetGpuMemoryUsage();
+			}
+		}
+		return total;
 	}
 	size_t GetMaxGpuMemory() const
 	{
@@ -188,7 +181,7 @@ public:
 	}
 	float GetGpuMemoryUsagePercent() const
 	{
-		return m_maxGpuMemory > 0 ? (float)m_currentGpuMemory / m_maxGpuMemory * 100.0f : 0.0f;
+		return m_maxGpuMemory > 0 ? (float)GetGpuMemoryUsage() / m_maxGpuMemory * 100.0f : 0.0f;
 	}
 };
 }  // namespace Resource

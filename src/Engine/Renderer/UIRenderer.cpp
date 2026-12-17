@@ -74,6 +74,8 @@ void Struktur::Renderer::UIRenderer::SetupView(GameContext& context)
 	// GraphicsDevice::SetWorldRenderTarget redirects both views into the editor's Game Viewport framebuffer.
 	glm::mat4 proj = glm::ortho(0.0f, (float)gameData.gameWidth, (float)gameData.gameHeight, 0.0f, -1.0f, 1.0f);
 	bgfx::setViewTransform(m_viewId, glm::value_ptr(identity), glm::value_ptr(proj));
+	m_uiWidth  = (float)gameData.gameWidth;
+	m_uiHeight = (float)gameData.gameHeight;
 }
 
 // Fills one quad's 4 vertices (position/UV/packed color), CCW starting top-left - shared by every batch-write
@@ -547,8 +549,11 @@ void Struktur::Renderer::UIRenderer::SubmitBatch(UIBatch& batch, uint64_t drawSt
 		}
 		if (batch.hasClip)
 		{
-			bgfx::setScissor((uint16_t)batch.clipRect.x, (uint16_t)batch.clipRect.y, (uint16_t)batch.clipRect.width,
-			                 (uint16_t)batch.clipRect.height);
+			// The clip is in the UI's own units; the scissor is in pixels of the picture, which may be bigger.
+			const float scaleX = (float)m_device->GetGameViewWidth() / m_uiWidth;
+			const float scaleY = (float)m_device->GetGameViewHeight() / m_uiHeight;
+			bgfx::setScissor((uint16_t)(batch.clipRect.x * scaleX), (uint16_t)(batch.clipRect.y * scaleY),
+			                 (uint16_t)(batch.clipRect.width * scaleX), (uint16_t)(batch.clipRect.height * scaleY));
 		}
 		bgfx::setState(drawState);
 		const char* program = "sprite";

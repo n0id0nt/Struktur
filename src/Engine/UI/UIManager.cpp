@@ -78,18 +78,71 @@ void Struktur::UI::UIManager::Update(GameContext& context)
 	}
 }
 
-Struktur::UI::UIElement* Struktur::UI::UIManager::GetElementAt(const glm::vec2& position) const
+// The front-most focusable element found so far in one tree, and where it draws.
+struct HitElement
 {
-	// Check elements in reverse z-order (top to bottom)
-	for (auto it = m_elements.rbegin(); it != m_elements.rend(); ++it)
+	Struktur::UI::UIElement* element = nullptr;
+	int batchZ                       = 0;
+	int z                            = 0;
+};
+
+// Front-most follows the draw order: the batch's z (its batch root's), then the element's own z, then tree order.
+static void FindFocusableAt(Struktur::UI::UIElement* element, const glm::vec2& point, int batchZ, HitElement& best)
+{
+	if (!element->IsVisible() || !element->IsEnabled())
 	{
-		UIElement* element = it->get();
-		if (element->IsVisible() && element->IsEnabled() && element->IsPointInside(position))
+		return;
+	}
+	if (element->IsBatchRoot())
+	{
+		batchZ = element->GetZIndex();
+	}
+	const bool inside = element->IsPointInside(point);
+	if (inside && element->IsFocusable())
+	{
+		const int z = element->GetZIndex();
+		if (!best.element || batchZ > best.batchZ || (batchZ == best.batchZ && z >= best.z))
 		{
-			return element;
+			best = HitElement{element, batchZ, z};
 		}
 	}
-	return nullptr;
+	// Children scrolled or clipped out of sight can't be pointed at.
+	if (!inside && element->ClipsChildren())
+	{
+		return;
+	}
+	for (const auto& child : element->GetChildren())
+	{
+		FindFocusableAt(child.get(), point, batchZ, best);
+	}
+}
+
+Struktur::UI::UIElement* Struktur::UI::UIManager::GetElementAt(const glm::vec2& position) const
+{
+	// The front-most root with something under the point wins: a focusable element inside it, or else the root itself,
+	// so an overlay stops the pointer reaching the screen behind it. Equal z: the one added later is in front.
+	UIElement* hit = nullptr;
+	int hitRootZ   = 0;
+	for (const auto& root : m_elements)
+	{
+		if (!root->IsVisible() || !root->IsEnabled() || (hit && root->GetZIndex() < hitRootZ))
+		{
+			continue;
+		}
+		HitElement focusable;
+		FindFocusableAt(root.get(), position, root->GetZIndex(), focusable);
+		if (focusable.element)
+		{
+			hit      = focusable.element;
+			hitRootZ = root->GetZIndex();
+		}
+		else if (root->IsPointInside(position))
+		{
+			hit      = root.get();
+			hitRootZ = root->GetZIndex();
+		}
+	}
+	return hit;
 }
 
 void Struktur::UI::UIManager::Clear(GameContext& context)
@@ -143,24 +196,10 @@ void Struktur::UI::UIManager::SetFocus(UIElement* element)
 	m_focusJustChanged = true;
 }
 
-// The pointer arrives in real window pixels, but UI elements are laid out in "game" pixels (gameWidth x gameHeight)
-// that the renderer stretches to the window - convert, or clicks miss whenever the window isn't the game's size
-// (fullscreen at 1080p / 4K).
-static glm::vec2 PointerInGamePixels(Struktur::GameContext& context, const glm::vec2& windowPosition)
-{
-	const Struktur::Core::GameData& gameData = context.GetGameData();
-	if (gameData.applicationWidth <= 0 || gameData.applicationHeight <= 0)
-	{
-		return windowPosition;
-	}
-	return glm::vec2(windowPosition.x * (float)gameData.gameWidth / (float)gameData.applicationWidth,
-	                 windowPosition.y * (float)gameData.gameHeight / (float)gameData.applicationHeight);
-}
-
 void Struktur::UI::UIManager::HandleInput(GameContext& context)
 {
 	Input::Input& input = context.GetInput();
-	const glm::vec2 pointer = PointerInGamePixels(context, input.GetPointerPosition());
+	const glm::vec2 pointer = input.GetPointerPosition();
 
 	// Handle pointer hover - Input::GetPointerPosition() is one unified coordinate regardless of whether it's
 	// currently driven by the real mouse or an active touch (see Input::GetPointerPosition's own comment), so
@@ -173,6 +212,15 @@ void Struktur::UI::UIManager::HandleInput(GameContext& context)
 		{
 			m_hoveredElement->OnHover(context, pointer);
 		}
+	}
+
+	// Moving the pointer onto something focusable focuses it, so it highlights like it does with keys or a pad. Only
+	// on movement: a resting mouse must not take focus back from keyboard navigation.
+	if (input.HasPointerMoved() && m_hoveredElement && m_hoveredElement->IsFocusable() &&
+	    m_focusNavigator->GetCurrentFocus() != m_hoveredElement)
+	{
+		m_focusedElement = m_hoveredElement;
+		m_focusNavigator->SetFocus(context, m_hoveredElement);
 	}
 
 	// Handle pointer click - focuses AND activates the hovered element right here, in one motion, rather than

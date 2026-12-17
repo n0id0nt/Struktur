@@ -92,6 +92,17 @@ public:
 	// this instead of relying on an implicit default the way raylib's rlgl provided one.
 	bgfx::ProgramHandle GetDefaultSpriteProgram() const;
 
+public:
+	// The size in pixels of what the game's views draw into: the editor's game window's picture, or the window.
+	uint16_t GetGameViewWidth() const
+	{
+		return m_worldRenderTargetActive ? m_worldFrameBufferWidth : (uint16_t)m_width;
+	}
+	uint16_t GetGameViewHeight() const
+	{
+		return m_worldRenderTargetActive ? m_worldFrameBufferHeight : (uint16_t)m_height;
+	}
+
 private:
 	struct View
 	{
