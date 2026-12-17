@@ -41,7 +41,14 @@ void GameViewportWindow::CreateFrameBuffer(GameContext& context, int width, int 
 	{
 		bgfx::destroy(m_frameBuffer);
 	}
-	m_frameBuffer = bgfx::createFrameBuffer((uint16_t)width, (uint16_t)height, bgfx::TextureFormat::BGRA8);
+	// With depth, as the backbuffer has, for 3D views that draw into the game's picture.
+	const bgfx::TextureHandle textures[2] = {bgfx::createTexture2D((uint16_t)width, (uint16_t)height, false, 1,
+	                                                               bgfx::TextureFormat::BGRA8,
+	                                                               BGFX_TEXTURE_RT | BGFX_SAMPLER_UVW_CLAMP),
+	                                         bgfx::createTexture2D((uint16_t)width, (uint16_t)height, false, 1,
+	                                                               bgfx::TextureFormat::D24S8,
+	                                                               BGFX_TEXTURE_RT_WRITE_ONLY)};
+	m_frameBuffer                         = bgfx::createFrameBuffer(2, textures, true);
 	// Sticky redirect: from here on WorldViewId (and Debug/UI/DebugUI, which share it) renders into this instead
 	// of the backbuffer, for as long as the editor is running - see GraphicsDevice::SetWorldRenderTarget.
 	context.GetGraphicsDevice().SetWorldRenderTarget(m_frameBuffer, (uint16_t)width, (uint16_t)height);

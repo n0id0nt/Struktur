@@ -26,7 +26,7 @@ struct SplashScreen
 };
 
 // Adds a game's own render views (GraphicsDevice::AddView). They draw under the debug drawing and the UI. A game
-// with none passes nullptr.
+// with none passes nullptr. The same type adds views that draw over the UI (GraphicsDevice::ViewTarget::Overlay).
 using AddViewsFunction = void (*)(GameContext& context);
 using FrameFunction    = void (*)(GameContext& context);
 
@@ -36,13 +36,13 @@ using FrameFunction    = void (*)(GameContext& context);
 void MountAssets();
 #ifdef EDITOR
 // Opens the editor's window, with the game's views, and mounts the game's asset folder (STRUKTUR_ASSETS_DIR).
-void OpenEditor(GameContext& context, AddViewsFunction addGameViews);
+void OpenEditor(GameContext& context, AddViewsFunction addGameViews, AddViewsFunction addOverlayViews = nullptr);
 #endif
 // Starts the script engine, with the bindings given to WrenScriptEngine::SetBindings, and loads the game's scripts.
 void LoadScripts(GameContext& context);
 #ifndef EDITOR
 // Opens the game's window at the size its scripts asked for, with the game's views.
-void OpenWindow(GameContext& context, AddViewsFunction addGameViews);
+void OpenWindow(GameContext& context, AddViewsFunction addGameViews, AddViewsFunction addOverlayViews = nullptr);
 #endif
 // Sends the window's touch and dropped-file events to input and the event manager.
 void ForwardWindowEvents(GameContext& context);
