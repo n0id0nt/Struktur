@@ -82,7 +82,7 @@ void MountAssets()
 }
 
 #ifdef EDITOR
-void OpenEditor(GameContext& context, AddViewsFunction addGameViews)
+void OpenEditor(GameContext& context, AddViewsFunction addGameViews, AddViewsFunction addOverlayViews)
 {
 	// A larger window than the game's, to fit the editor's panels.
 	const int windowWidth    = 1280;
@@ -96,8 +96,8 @@ void OpenEditor(GameContext& context, AddViewsFunction addGameViews)
 	Renderer::GraphicsDevice& graphicsDevice = context.GetGraphicsDevice();
 	graphicsDevice.Initialise(window.GetNativeHandle(), windowWidth, windowHeight);
 
-	// Views draw in the order they're added: the game's, debug drawing over them, the UI, debug highlights over the
-	// UI, then the editor.
+	// Views draw in the order they're added: the game's, debug drawing over them, the UI, the game's views over the
+	// UI, debug highlights over those, then the editor.
 	Debug::DebugViews debugViews;
 	if (addGameViews)
 	{
@@ -105,6 +105,10 @@ void OpenEditor(GameContext& context, AddViewsFunction addGameViews)
 	}
 	debugViews.world = graphicsDevice.AddView(Renderer::GraphicsDevice::ViewTarget::Game);
 	context.GetUIRenderer().Initialise(graphicsDevice);
+	if (addOverlayViews)
+	{
+		addOverlayViews(context);
+	}
 	debugViews.screen = graphicsDevice.AddView(Renderer::GraphicsDevice::ViewTarget::Overlay);
 
 	ImGui::CreateContext();
@@ -145,7 +149,7 @@ void LoadScripts(GameContext& context)
 }
 
 #ifndef EDITOR
-void OpenWindow(GameContext& context, AddViewsFunction addGameViews)
+void OpenWindow(GameContext& context, AddViewsFunction addGameViews, AddViewsFunction addOverlayViews)
 {
 	// Outside the editor the window matches the game's size.
 	Core::GameData& gameData = context.GetGameData();
@@ -159,6 +163,10 @@ void OpenWindow(GameContext& context, AddViewsFunction addGameViews)
 		addGameViews(context);
 	}
 	context.GetUIRenderer().Initialise(graphicsDevice);
+	if (addOverlayViews)
+	{
+		addOverlayViews(context);
+	}
 	if (gameData.isFullScreen)
 	{
 		window.SetFullscreen(true);
