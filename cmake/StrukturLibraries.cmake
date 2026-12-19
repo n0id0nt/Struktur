@@ -488,6 +488,8 @@ function(struktur_add_game name)
         # SDL's activity loads libmain.so and calls its main().
         add_library(${name} SHARED ${GAME_SOURCES})
         set_target_properties(${name} PROPERTIES OUTPUT_NAME main)
+        # bgfx makes its OpenGL ES context through EGL.
+        target_link_libraries(${name} PRIVATE EGL GLESv3)
     else()
         add_executable(${name} ${GAME_SOURCES})
     endif()

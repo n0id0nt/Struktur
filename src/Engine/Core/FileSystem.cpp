@@ -4,6 +4,10 @@
 
 #include "Debug/Assertions.h"
 
+#ifdef PLATFORM_ANDROID
+	#include <SDL3/SDL_system.h>
+#endif
+
 #ifdef PLATFORM_WEB
 	#include <emscripten.h>
 #endif
@@ -65,7 +69,13 @@ static PhysFSError GetLastPhysFSError()
 
 void FileSystem::Init(const std::string& workingDirectory)
 {
+#ifdef PLATFORM_ANDROID
+	// PhysicsFS takes the app's Java context here, not a path: it finds the APK and the save folder through it.
+	PHYSFS_AndroidInit android{SDL_GetAndroidJNIEnv(), SDL_GetAndroidActivity()};
+	PHYSFS_init(reinterpret_cast<const char*>(&android));
+#else
 	PHYSFS_init(workingDirectory.c_str());
+#endif
 }
 
 void FileSystem::Shutdown()
