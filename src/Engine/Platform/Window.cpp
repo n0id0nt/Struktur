@@ -17,6 +17,11 @@ void Struktur::Platform::Window::Initialise(int width, int height, const std::st
 
 	m_window = ::SDL_CreateWindow(title.c_str(), width, height, flags);
 	ASSERT_MSG(m_window, "Failed to create SDL window: %s", ::SDL_GetError());
+#if defined(__ANDROID__)
+	// The window fills the screen whatever size was asked for, and no resize event comes to say so: the mouse and
+	// finger positions SDL gives are in this size.
+	::SDL_GetWindowSize(m_window, &m_width, &m_height);
+#endif
 
 	DEBUG_INFO("Created SDL3 window (bgfx renders into it - no GL context requested).");
 }
