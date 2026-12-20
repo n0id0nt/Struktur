@@ -436,6 +436,13 @@ private:
 	const std::set<SDL_Scancode>& KeyboardBindings(const std::set<SDL_Scancode>& keycodes) const;
 
 	bool m_hasActiveTouch = false;
+	// The tracked finger is on the screen right now; it went down, or came up, since the last Update(); and a tap that
+	// began and ended within one frame still has its release to show. A tap can be over before Update() sees it, so
+	// Update() keeps it for a frame, and keeps the finger's position through its release.
+	bool m_touchDown                = false;
+	bool m_touchPressedSinceUpdate  = false;
+	bool m_touchReleasedSinceUpdate = false;
+	bool m_touchReleasePending      = false;
 	bool m_textInputActive = false;
 	std::string m_typedText;
 	uint64_t m_activeTouchId = 0;

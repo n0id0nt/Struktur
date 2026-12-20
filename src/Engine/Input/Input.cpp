@@ -169,7 +169,8 @@ void Input::Update()
 	// here while a touch is active, so a platform's synthetic touch-driven mouse events (many platforms emit
 	// these by default) can't fight the real touch position for control of m_pointerPosition within one frame.
 	m_prevPointerButtons = m_currPointerButtons;
-	if (!m_hasActiveTouch)
+	const bool touchFrame = m_hasActiveTouch || m_touchPressedSinceUpdate || m_touchReleasedSinceUpdate || m_touchReleasePending;
+	if (!touchFrame)
 	{
 		float mouseX = 0.0f, mouseY = 0.0f;
 		SDL_MouseButtonFlags buttons = ::SDL_GetMouseState(&mouseX, &mouseY);
@@ -178,6 +179,16 @@ void Input::Update()
 		m_currPointerButtons[(size_t)PointerButton::Secondary] = (buttons & SDL_BUTTON_RMASK) != 0;
 		m_currPointerButtons[(size_t)PointerButton::Middle]    = (buttons & SDL_BUTTON_MMASK) != 0;
 	}
+	else
+	{
+		// HandleEvent runs before Update, so a finger's press and release are set here, after the snapshot above, for
+		// them to show as edges (just pressed, just released) the way the mouse's do. The mouse isn't polled on these
+		// frames: its position isn't where the finger was, and the release needs to land on the button that was touched.
+		m_currPointerButtons[(size_t)PointerButton::Primary] = m_touchDown || m_touchPressedSinceUpdate;
+	}
+	m_touchReleasePending      = m_touchPressedSinceUpdate && !m_touchDown;
+	m_touchPressedSinceUpdate  = false;
+	m_touchReleasedSinceUpdate = false;
 
 	for (size_t button = 0; button < m_currPointerButtons.size(); ++button)
 	{
@@ -908,8 +919,9 @@ void Input::HandleEvent(const SDL_Event& event)
 			}
 			if (event.tfinger.fingerID == m_activeTouchId)
 			{
-				m_pointerPosition = glm::vec2(event.tfinger.x * (float)m_windowWidth, event.tfinger.y * (float)m_windowHeight);
-				m_currPointerButtons[(size_t)PointerButton::Primary] = true;
+				m_pointerPosition         = glm::vec2(event.tfinger.x * (float)m_windowWidth, event.tfinger.y * (float)m_windowHeight);
+				m_touchDown               = true;
+				m_touchPressedSinceUpdate = true;
 			}
 			break;
 		case SDL_EVENT_FINGER_MOTION:
@@ -922,8 +934,10 @@ void Input::HandleEvent(const SDL_Event& event)
 		case SDL_EVENT_FINGER_CANCELED:
 			if (m_hasActiveTouch && event.tfinger.fingerID == m_activeTouchId)
 			{
-				m_hasActiveTouch                                     = false;
-				m_currPointerButtons[(size_t)PointerButton::Primary] = false;
+				m_pointerPosition          = glm::vec2(event.tfinger.x * (float)m_windowWidth, event.tfinger.y * (float)m_windowHeight);
+				m_hasActiveTouch           = false;
+				m_touchDown                = false;
+				m_touchReleasedSinceUpdate = true;
 			}
 			break;
 		default:
