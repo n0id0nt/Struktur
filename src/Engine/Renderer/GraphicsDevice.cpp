@@ -1,5 +1,7 @@
 #include "GraphicsDevice.h"
 
+#include <cstdlib>
+
 #include "Debug/Assertions.h"
 #include "Engine/Renderer/EmbeddedShaders.h"
 
@@ -20,6 +22,9 @@ void Struktur::Renderer::GraphicsDevice::Initialise(void* nativeWindowHandle, in
 	init.resolution.height = (uint32_t)height;
 	init.resolution.reset  = m_resetFlags;
 	init.platformData      = platformData;
+	// bgfx turns the graphics API's own validation on in a Debug build (the D3D11 debug layer, where it is installed), and it costs
+	// several milliseconds a frame. It is asked for by name: set STRUKTUR_GPU_VALIDATION to anything to have it.
+	init.debug = std::getenv("STRUKTUR_GPU_VALIDATION") != nullptr;
 
 	bool ok = bgfx::init(init);
 	ASSERT_MSG(ok, "bgfx::init failed");

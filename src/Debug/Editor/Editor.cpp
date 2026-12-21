@@ -164,7 +164,10 @@ void Editor::Shutdown(GameContext& context)
 void Editor::Update(GameContext& context)
 {
 	// Setup dockspace and render all editor windows
-	RenderEditorLayout(context);
+	{
+		PROFILE_SCOPE("Editor layout");
+		RenderEditorLayout(context);
+	}
 
 #ifdef STRUKTUR_WORLD2D
 	// After the windows, so the Game Viewport's hover/size state is from this frame
@@ -178,7 +181,10 @@ void Editor::Update(GameContext& context)
 	}
 
 	ImGui::Render();
-	context.GetImGuiRenderer().Render(ImGui::GetDrawData());
+	{
+		PROFILE_SCOPE("ImGui draw submit");
+		context.GetImGuiRenderer().Render(ImGui::GetDrawData());
+	}
 }
 
 EditorWindow* Editor::GetWindow(const std::string& name)
@@ -259,6 +265,7 @@ void Editor::RenderEditorLayout(GameContext& context)
 	{
 		if (window->IsOpen())
 		{
+			PROFILE_SCOPE("Window " + window->GetName());
 			window->Render(context);
 		}
 	}

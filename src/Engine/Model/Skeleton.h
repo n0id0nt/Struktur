@@ -58,7 +58,9 @@ public:
 	void SetLocalTranslation(int joint, const glm::vec3& translation);
 
 	// Works out every model-space transform from the locals. Call after changing locals and before reading.
-	void UpdateModel();
+	// Works out the model-space joints from the locals: all of them, or only `fromJoint` and the joints below it (one turned joint only
+	// moves its own branch).
+	void UpdateModel(int fromJoint = -1);
 	glm::mat4 GetModel(int joint) const;
 	glm::vec3 GetModelPosition(int joint) const;
 	glm::quat GetModelRotation(int joint) const;

@@ -458,10 +458,15 @@ void PlayFrame(GameContext& context)
 		}
 	}
 
-	context.GetGraphicsDevice().BeginFrame();
+	{
+		PROFILE_SCOPE("Graphics BeginFrame");
+		context.GetGraphicsDevice().BeginFrame();
 #ifdef EDITOR
-	ImGui_ImplSDL3_NewFrame();
-	ImGui::NewFrame();
+		ImGui_ImplSDL3_NewFrame();
+		ImGui::NewFrame();
+#endif
+	}
+#ifdef EDITOR
 	Debug::Editor& editor = context.GetEditor();
 #endif
 	{
@@ -470,9 +475,15 @@ void PlayFrame(GameContext& context)
 	}
 	PROFILE_END_SCOPE(gameLoop);
 #ifdef EDITOR
-	editor.Update(context);
+	{
+		PROFILE_SCOPE("Editor Update");
+		editor.Update(context);
+	}
 #endif
-	context.GetGraphicsDevice().EndFrame();
+	{
+		PROFILE_SCOPE("Graphics EndFrame");
+		context.GetGraphicsDevice().EndFrame();
+	}
 }
 
 void StopLoop(GameContext& context)

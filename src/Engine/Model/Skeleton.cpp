@@ -41,6 +41,7 @@ struct SkeletonPose::State
 	std::vector<JointTransform> locals;
 	std::vector<ozz::math::SoaTransform> packed;
 	std::vector<ozz::math::Float4x4> models;  // ozz numbering
+	std::vector<int> ordered;                 // for each ozz slot (four to a group) our joint, or -1: fixed, so worked out once
 };
 
 static glm::mat4 ToGlm(const ozz::math::Float4x4& matrix)
@@ -89,14 +90,9 @@ static void AddRawJoint(const Skeleton::Data& data, int joint, ozz::animation::o
 }
 
 // Four joints at a time, as ozz reads them; spare slots at the end are identities.
-static void Pack(const Skeleton::Data& data, const std::vector<JointTransform>& locals,
+static void Pack(const Skeleton::Data& data, const std::vector<JointTransform>& locals, const std::vector<int>& ordered,
                  std::vector<ozz::math::SoaTransform>& packed)
 {
-	std::vector<const JointTransform*> ordered(static_cast<size_t>(data.runtime->num_soa_joints()) * 4, nullptr);
-	for (size_t joint = 0; joint < locals.size(); ++joint)
-	{
-		ordered[static_cast<size_t>(data.toRuntime[joint])] = &locals[joint];
-	}
 	packed.resize(static_cast<size_t>(data.runtime->num_soa_joints()));
 	const JointTransform identity;
 	for (size_t group = 0; group < packed.size(); ++group)
@@ -104,7 +100,8 @@ static void Pack(const Skeleton::Data& data, const std::vector<JointTransform>& 
 		float values[10][4];
 		for (size_t lane = 0; lane < 4; ++lane)
 		{
-			const JointTransform& joint = ordered[group * 4 + lane] ? *ordered[group * 4 + lane] : identity;
+			const int ours              = ordered[group * 4 + lane];
+			const JointTransform& joint = ours >= 0 ? locals[static_cast<size_t>(ours)] : identity;
 			const float parts[10] = {joint.translation.x, joint.translation.y, joint.translation.z, joint.rotation.x,
 			                         joint.rotation.y,    joint.rotation.z,    joint.rotation.w,    joint.scale.x,
 			                         joint.scale.y,       joint.scale.z};
@@ -235,6 +232,11 @@ void SkeletonPose::Initialise(const Skeleton& skeleton)
 	m_state           = std::make_unique<State>();
 	m_state->skeleton = skeleton.GetData();
 	m_state->models.resize(static_cast<size_t>(m_state->skeleton->runtime->num_joints()));
+	m_state->ordered.assign(static_cast<size_t>(m_state->skeleton->runtime->num_soa_joints()) * 4, -1);
+	for (size_t joint = 0; joint < m_state->skeleton->rest.size(); ++joint)
+	{
+		m_state->ordered[static_cast<size_t>(m_state->skeleton->toRuntime[joint])] = static_cast<int>(joint);
+	}
 	Reset();
 }
 
@@ -264,13 +266,17 @@ void SkeletonPose::SetLocalTranslation(int joint, const glm::vec3& translation)
 	m_state->locals[static_cast<size_t>(joint)].translation = translation;
 }
 
-void SkeletonPose::UpdateModel()
+void SkeletonPose::UpdateModel(int fromJoint)
 {
-	Pack(*m_state->skeleton, m_state->locals, m_state->packed);
+	Pack(*m_state->skeleton, m_state->locals, m_state->ordered, m_state->packed);
 	ozz::animation::LocalToModelJob job;
 	job.skeleton = m_state->skeleton->runtime.get();
 	job.input    = ozz::make_span(m_state->packed);
 	job.output   = ozz::make_span(m_state->models);
+	if (fromJoint >= 0)
+	{
+		job.from = m_state->skeleton->toRuntime[static_cast<size_t>(fromJoint)];
+	}
 	job.Run();
 }
 
@@ -304,7 +310,7 @@ void SkeletonPose::SetModelRotation(int joint, const glm::quat& rotation)
 	const int parent      = m_state->skeleton->parents[static_cast<size_t>(joint)];
 	const glm::quat above = parent >= 0 ? GetModelRotation(parent) : glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
 	SetLocalRotation(joint, glm::inverse(above) * rotation);
-	UpdateModel();
+	UpdateModel(joint);
 }
 
 bool SkeletonPose::SolveTwoBone(int start, int middle, int end, const glm::vec3& target, const glm::vec3& pole,
@@ -343,7 +349,7 @@ bool SkeletonPose::SolveTwoBone(int start, int middle, int end, const glm::vec3&
 		SetLocalRotation(joints[index],
 		                 GetLocalRotation(joints[index]) * glm::quat(values[3], values[0], values[1], values[2]));
 	}
-	UpdateModel();
+	UpdateModel(start);
 	return reached;
 }
 

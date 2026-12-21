@@ -16,7 +16,12 @@ void HierarchyWindow::Render(GameContext& context)
 		return;
 	}
 
-	ImGui::Begin(m_name.c_str(), &m_isOpen);
+	if (!ImGui::Begin(m_name.c_str(), &m_isOpen))
+	{
+		// Collapsed or a hidden tab: nothing in it is drawn, so nothing is worked out for it.
+		ImGui::End();
+		return;
+	}
 
 	ImGui::Text("Scene Objects:");
 	ImGui::Separator();
