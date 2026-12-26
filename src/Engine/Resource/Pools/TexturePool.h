@@ -20,9 +20,9 @@ class TexturePool : public GpuResourcePool<TextureResource>
 {
 public:
 	TexturePool()
-	    : GpuResourcePool<TextureResource>(256 * 1024 * 1024)
+	    : GpuResourcePool<TextureResource>(512 * 1024 * 1024)
 	{
-	}  // 256MB for textures
+	}  // 512MB for textures
 
 	// Decodes every listed texture that isn't loaded yet in parallel on the job system, and waits. The next
 	// GetResource() for each one then skips the file read and decode. Call before a batch of GetResource() calls
