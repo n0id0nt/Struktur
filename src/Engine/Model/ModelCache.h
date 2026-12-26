@@ -26,6 +26,8 @@ struct GpuPart
 	uint32_t indexCount         = 0;
 	bgfx::TextureHandle texture = BGFX_INVALID_HANDLE;
 	int node                    = -1;  // see ModelPart::node
+	float alphaCutoff           = 0.0f;  // see ModelPart::alphaCutoff; its texture's mips keep this coverage
+	bool doubleSided            = false;
 	// Keeps the texture loaded in the resource manager (empty for untextured parts).
 	Resource::ResourcePtr<Resource::TextureResource> resource;
 	// What glows, black where nothing does; a game's shader adds as much of it as it likes.

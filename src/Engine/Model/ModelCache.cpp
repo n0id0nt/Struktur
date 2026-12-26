@@ -124,6 +124,8 @@ bool ModelCache::Upload(GameContext& context, const ModelData& data, GpuModel& m
 		gpu.indexCount = part.indexCount;
 		gpu.texture    = m_white;
 		gpu.node       = part.node;
+		gpu.alphaCutoff = part.alphaCutoff;
+		gpu.doubleSided = part.doubleSided;
 		if (!part.texture.empty())
 		{
 			if (!FileSystem::Exists(part.texture))
@@ -134,7 +136,7 @@ bool ModelCache::Upload(GameContext& context, const ModelData& data, GpuModel& m
 			gpu.resource = context.GetResourceManager().GetTexture(context, part.texture);
 			if (gpu.resource && m_textureMipmaps)
 			{
-				gpu.resource->UseMipmaps();
+				gpu.resource->UseMipmaps(part.alphaCutoff);
 			}
 			if (!gpu.resource || !gpu.resource.EnsureReady(context))
 			{

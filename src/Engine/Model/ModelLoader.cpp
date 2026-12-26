@@ -31,7 +31,9 @@ struct PartBuilder
 {
 	std::string texture;
 	std::string emissive;
-	int node = -1;
+	int node          = -1;
+	float alphaCutoff = 0.0f;
+	bool doubleSided  = false;
 	std::vector<uint32_t> indices;
 };
 
@@ -95,16 +97,17 @@ static uint32_t PackColor(const float color[4])
 
 // The builder for the textures of a node, added if this is its first primitive.
 static PartBuilder& PartFor(std::vector<PartBuilder>& parts, const std::string& texture, const std::string& emissive,
-                            int node)
+                            int node, float alphaCutoff, bool doubleSided)
 {
 	for (PartBuilder& part : parts)
 	{
-		if (part.texture == texture && part.emissive == emissive && part.node == node)
+		if (part.texture == texture && part.emissive == emissive && part.node == node &&
+		    part.alphaCutoff == alphaCutoff && part.doubleSided == doubleSided)
 		{
 			return part;
 		}
 	}
-	parts.push_back(PartBuilder{texture, emissive, node, {}});
+	parts.push_back(PartBuilder{texture, emissive, node, alphaCutoff, doubleSided, {}});
 	return parts.back();
 }
 
@@ -278,7 +281,8 @@ static bool AddPrimitive(const cgltf_primitive& primitive, const glm::mat4& worl
 		    {placed.x, placed.y, placed.z}, {turned.x, turned.y, turned.z}, {uv[0], uv[1]}, PackColor(color)});
 	}
 
-	PartBuilder& part      = PartFor(parts, texture, emissive, node);
+	const float alphaCutoff = material && material->alpha_mode == cgltf_alpha_mode_mask ? material->alpha_cutoff : 0.0f;
+	PartBuilder& part       = PartFor(parts, texture, emissive, node, alphaCutoff, material && material->double_sided);
 	const cgltf_size count = primitive.indices ? primitive.indices->count : positions->count;
 	const bool mirrored    = glm::determinant(glm::mat3(world)) < 0.0f;
 	for (cgltf_size corner = 0; corner + 2 < count; corner += 3)
@@ -480,7 +484,7 @@ bool ParseModel(const uint8_t* data, size_t size, const std::string& path, Model
 		}
 		out.parts.push_back(ModelPart{static_cast<uint32_t>(out.indices.size()),
 		                              static_cast<uint32_t>(builder.indices.size()), builder.texture, builder.node,
-		                              builder.emissive});
+		                              builder.emissive, builder.alphaCutoff, builder.doubleSided});
 		out.indices.insert(out.indices.end(), builder.indices.begin(), builder.indices.end());
 	}
 	if (out.parts.empty())

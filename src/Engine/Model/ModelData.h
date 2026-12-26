@@ -23,6 +23,8 @@ struct ModelPart
 	std::string texture;  // path in the engine file system; empty = untextured (draw with white)
 	int node = -1;        // the node whose space the vertices are in; -1 = the model's (flattened)
 	std::string emissive;  // the material's emissive texture (what glows); empty = nothing does
+	float alphaCutoff = 0.0f;  // alphaMode MASK: pixels with less alpha than this are cut away; 0 = opaque
+	bool doubleSided  = false;
 };
 
 // One node of a model loaded with its hierarchy.
