@@ -77,6 +77,11 @@ public:
 	{
 		m_textureMipmaps = enabled;
 	}
+	// Models loaded from here on take their mipmapped textures no larger than this (TextureResource::LimitSize); 0: whole.
+	void SetTextureMaxSize(int maxPixels)
+	{
+		m_textureMaxSize = maxPixels;
+	}
 	// Releases every model and texture. Call before the resource manager and bgfx shut down.
 	void Shutdown();
 
@@ -96,5 +101,6 @@ private:
 	bgfx::TextureHandle m_white = BGFX_INVALID_HANDLE;
 	bgfx::TextureHandle m_black = BGFX_INVALID_HANDLE;
 	bool m_textureMipmaps       = false;
+	int m_textureMaxSize        = 0;
 };
 }  // namespace Struktur::Model

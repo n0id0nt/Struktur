@@ -137,6 +137,7 @@ bool ModelCache::Upload(GameContext& context, const ModelData& data, GpuModel& m
 			if (gpu.resource && m_textureMipmaps)
 			{
 				gpu.resource->UseMipmaps(part.alphaCutoff);
+				gpu.resource->LimitSize(m_textureMaxSize);
 			}
 			if (!gpu.resource || !gpu.resource.EnsureReady(context))
 			{

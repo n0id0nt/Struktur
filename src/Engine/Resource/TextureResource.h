@@ -41,6 +41,7 @@ private:
 	int m_height = 0;
 	bool m_mipmaps      = false;
 	float m_alphaCutoff = 0.0f;
+	int m_maxSize       = 0;
 
 public:
 	bgfx::TextureHandle texture = BGFX_INVALID_HANDLE;
@@ -62,6 +63,15 @@ public:
 	// above 0 keeps cut-outs from thinning. Sprites and UI don't ask, and stay as they were. Ask before the texture
 	// first goes to the GPU: afterwards it's ignored, with a warning.
 	void UseMipmaps(float alphaCutoff = 0.0f);
+	// With mipmaps: leaves out the levels wider or taller than `maxPixels` (0: none), for tiers short of texture memory.
+	// Like UseMipmaps, only before the texture goes to the GPU.
+	void LimitSize(int maxPixels)
+	{
+		if (!IsGpuResourceValid())
+		{
+			m_maxSize = maxPixels;
+		}
+	}
 	bool HasMipmaps() const
 	{
 		return m_mipmaps;

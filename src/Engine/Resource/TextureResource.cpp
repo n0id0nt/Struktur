@@ -22,6 +22,7 @@ Struktur::Resource::TextureResource::TextureResource(TextureResource&& other) no
       m_height(other.m_height),
       m_mipmaps(other.m_mipmaps),
       m_alphaCutoff(other.m_alphaCutoff),
+      m_maxSize(other.m_maxSize),
       texture(other.texture)
 {
 	other.texture  = BGFX_INVALID_HANDLE;
@@ -41,6 +42,7 @@ Struktur::Resource::TextureResource& Struktur::Resource::TextureResource::operat
 		m_height       = other.m_height;
 		m_mipmaps      = other.m_mipmaps;
 		m_alphaCutoff  = other.m_alphaCutoff;
+		m_maxSize      = other.m_maxSize;
 		texture        = other.texture;
 		other.texture  = BGFX_INVALID_HANDLE;
 		other.m_width  = 0;
@@ -125,10 +127,19 @@ bool Struktur::Resource::TextureResource::LoadToGpu(GameContext& context)
 	const std::vector<uint8_t> chain =
 	    m_mipmaps ? BuildMipChain(m_pixels.data(), m_width, m_height, m_alphaCutoff) : std::vector<uint8_t>();
 	const std::vector<uint8_t>& upload = m_mipmaps ? chain : m_pixels;
-	const bgfx::Memory* memory         = bgfx::copy(upload.data(), (uint32_t)upload.size());
+	int width      = m_width;
+	int height     = m_height;
+	size_t skipped = 0;
+	while (m_mipmaps && m_maxSize > 0 && (width > m_maxSize || height > m_maxSize))
+	{
+		skipped += (size_t)width * height * 4;
+		width  = width > 1 ? width / 2 : 1;
+		height = height > 1 ? height / 2 : 1;
+	}
+	const bgfx::Memory* memory = bgfx::copy(upload.data() + skipped, (uint32_t)(upload.size() - skipped));
 	// Point (nearest-neighbor) sampling instead of bgfx's default bilinear - keeps pixel art crisp instead of
 	// blurring it when sprites/tiles are scaled or land on non-integer pixel boundaries.
-	texture = bgfx::createTexture2D((uint16_t)m_width, (uint16_t)m_height, m_mipmaps, 1, bgfx::TextureFormat::RGBA8,
+	texture = bgfx::createTexture2D((uint16_t)width, (uint16_t)height, m_mipmaps, 1, bgfx::TextureFormat::RGBA8,
 	                                BGFX_SAMPLER_POINT, memory);
 	if (bgfx::isValid(texture))
 	{
@@ -160,7 +171,18 @@ size_t Struktur::Resource::TextureResource::GetMemoryUsage() const
 
 size_t Struktur::Resource::TextureResource::GetGpuMemoryUsage() const
 {
-	return isLoaded && m_mipmaps ? MipChainBytes(m_width, m_height) : GetMemoryUsage();
+	if (!isLoaded || !m_mipmaps)
+	{
+		return GetMemoryUsage();
+	}
+	int width  = m_width;
+	int height = m_height;
+	while (m_maxSize > 0 && (width > m_maxSize || height > m_maxSize))
+	{
+		width  = width > 1 ? width / 2 : 1;
+		height = height > 1 ? height / 2 : 1;
+	}
+	return MipChainBytes(width, height);
 }
 
 void Struktur::Resource::TextureResource::UseMipmaps(float alphaCutoff)
