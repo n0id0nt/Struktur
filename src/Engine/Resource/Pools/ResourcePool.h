@@ -141,7 +141,6 @@ public:
 		auto it = m_nameToHandle.find(key);
 		if (it != m_nameToHandle.end())
 		{
-			DEBUG_INFO("Resource '%s' found in cache", m_resources[it->second].name);
 			m_resources[it->second].refCount++;
 			return ResourcePtr<T>(this, ToExternal(it->second));
 		}
