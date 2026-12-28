@@ -85,6 +85,17 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     endif()
 endif()
 
+# What a Debug build compiles with optimisation (MSVC only): the game runs far too slowly to play with none.
+#   NONE          everything unoptimised, with the standard library's iterator checks
+#   DEPENDENCIES  third-party code optimised; the engine and the game step through as usual
+#   ALL           everything optimised (stepping jumps about and locals are often "optimised away")
+# See engine/cmake/StrukturDebugOptimise.cmake.
+if(MSVC AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(STRUKTUR_DEBUG_OPTIMISE "DEPENDENCIES" CACHE STRING "What a Debug build optimises: NONE, DEPENDENCIES or ALL")
+    set_property(CACHE STRUKTUR_DEBUG_OPTIMISE PROPERTY STRINGS NONE DEPENDENCIES ALL)
+    include(${CMAKE_CURRENT_LIST_DIR}/StrukturDebugOptimise.cmake)
+endif()
+
 # Link the MSVC runtime statically
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     if(CMAKE_BUILD_TYPE STREQUAL "Debug")
