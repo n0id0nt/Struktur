@@ -499,6 +499,8 @@ function(struktur_add_game name)
 
     if(PLATFORM_WEB)
         set(flags "-s ASSERTIONS=1 -s WASM=1 -s GL_ENABLE_GET_PROC_ADDRESS=1 -s FORCE_FILESYSTEM=1 -s ALLOW_MEMORY_GROWTH=1")
+        # Emscripten's 64 KB stack is too small for bgfx compiling a shader, which builds the source on the stack.
+        string(APPEND flags " -s STACK_SIZE=1048576")
         if(USE_ASYNCIFY)
             string(APPEND flags " -s ASYNCIFY")
         endif()

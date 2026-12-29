@@ -141,7 +141,9 @@ public:
 		int maxAttempts     = 5;
 	};
 
-	explicit PendingRequests(ClientId self, Policy policy = {});
+	// Two constructors, not a `= {}` default: Clang rejects that while the class is still being declared.
+	explicit PendingRequests(ClientId self) : PendingRequests(self, Policy{}) {}
+	PendingRequests(ClientId self, Policy policy);
 
 	// Numbers the request and starts waiting for its answer.
 	RequestId Add(RequestHeader header, std::vector<uint8_t> body, double now);
